@@ -1,0 +1,277 @@
+// Run with: node --test tests/
+//
+// The fixtures in tests/fixtures are copied verbatim from
+// fast-travel-app/shared/test-fixtures (tools/sync-from-app.mjs). They are the
+// same cases the browser extension and the Android app are tested against, so
+// passing them is what "parity" means for the parser.
+
+const { test, describe, beforeEach } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+// core.js reads localStorage lazily; give it an in-memory one.
+const memory = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (memory.has(k) ? memory.get(k) : null),
+  setItem: (k, v) => void memory.set(k, String(v)),
+  removeItem: (k) => void memory.delete(k),
+};
+
+const FT = require("../js/core.js");
+
+const readJson = (...parts) => JSON.parse(readFileSync(join(__dirname, "..", ...parts), "utf8"));
+const fixture = (name) => readJson("tests", "fixtures", `${name}.fixtures.json`);
+const config = FT.normalizeConfig(readJson("config.json"));
+
+describe("parseCommand — shared fixtures", () => {
+  for (const f of fixture("parse-command")) {
+    test(f.description, () => {
+      const result = FT.parseCommand({ rawQuery: f.input.rawQuery, device: f.input.device, config });
+      assert.equal(result.type, f.expected.type);
+      for (const key of ["url", "commandId", "matchType", "suggestedTrigger"]) {
+        if (f.expected[key] !== undefined) assert.equal(result[key], f.expected[key], key);
+      }
+    });
+  }
+});
+
+describe("typo detection — shared fixtures", () => {
+  for (const f of fixture("typo-detection")) {
+    test(f.description, () => {
+      const result = FT.parseCommand({ ...f.input, config });
+      assert.equal(result.type, f.expected.type);
+      for (const key of ["matchType", "suggestedTrigger"]) {
+        if (f.expected[key] !== undefined) assert.equal(result[key], f.expected[key], key);
+      }
+    });
+  }
+});
+
+describe("normalizeArgs — shared fixtures", () => {
+  for (const f of fixture("normalize")) {
+    test(f.description, () => assert.equal(FT.normalizeArgs(f.input, f.steps), f.expected));
+  }
+});
+
+describe("rankByFrecency — shared fixtures", () => {
+  for (const f of fixture("frecency")) {
+    test(f.description, () => {
+      const history = f.history.map((h) => ({ commandId: h.commandId, timestamp: f.nowMs - h.ageDays * 86400000 }));
+      assert.deepEqual(FT.rankByFrecency(f.commandIds, history, f.nowMs), f.expected);
+    });
+  }
+});
+
+describe("buildLuckyUrl — shared fixtures", () => {
+  for (const f of fixture("lucky")) {
+    test(f.description, () => {
+      const cfg = {
+        version: 2,
+        defaultCommand: f.input.defaultCommand,
+        ...(f.input.defaultLuckyUrl != null ? { defaultLuckyUrl: f.input.defaultLuckyUrl } : {}),
+        groups: [
+          {
+            id: "grp",
+            name: "Group",
+            commands: [
+              {
+                id: "google",
+                triggers: ["g"],
+                name: "Google",
+                type: "standard",
+                routes: [{ devices: "*", defaultUrl: "https://www.google.com" }],
+              },
+            ],
+          },
+        ],
+        ignoreList: [],
+      };
+      assert.deepEqual(FT.buildLuckyUrl(cfg, f.input.query), f.expected);
+    });
+  }
+});
+
+describe("resolveIconUrl — shared fixtures", () => {
+  for (const f of fixture("icon-resolution").cases) {
+    test(f.name, () => assert.equal(FT.resolveIconUrl(f.command, f.device) ?? null, f.expected));
+  }
+});
+
+describe("config", () => {
+  test("the bundled config.json is valid", () => {
+    assert.deepEqual(FT.validateConfig(config), []);
+  });
+
+  test("every device resolves every command to an allowed URL", () => {
+    for (const device of ["Windows", "MacOS", "Linux", "Android", "iOS", "Unknown"]) {
+      for (const { cmd } of FT.flattenCommands(config)) {
+        const result = FT.parseCommand({ rawQuery: cmd.triggers[0], device, config });
+        assert.equal(result.type, "redirect", `${cmd.id} on ${device}`);
+        assert.match(result.url, FT.ALLOWED_URL_RE, `${cmd.id} on ${device}`);
+      }
+    }
+  });
+
+  test("validateConfig reports structural and semantic problems", () => {
+    const broken = structuredClone(config);
+    const [first, second] = broken.groups[0].commands;
+    second.triggers = [first.triggers[0].toUpperCase()];
+    first.routes[0].defaultUrl = "javascript:alert(1)";
+    broken.defaultCommand = "nope";
+    const errors = FT.validateConfig(broken).join("\n");
+    assert.match(errors, /Duplicate trigger/);
+    assert.match(errors, /defaultUrl must be/);
+    assert.match(errors, /defaultCommand "nope"/);
+    assert.deepEqual(FT.validateConfig({ version: 2, defaultCommand: "g" }), ["groups must be a non-empty array"]);
+  });
+
+  test("normalizeConfig rejects documents it cannot use", () => {
+    assert.throws(() => FT.normalizeConfig(null));
+    assert.throws(() => FT.normalizeConfig({ version: 3, groups: [] }), /version/);
+    assert.deepEqual(FT.normalizeConfig({ version: 2, defaultCommand: "g", groups: [] }).ignoreList, []);
+  });
+
+  test("a Fast Travel v1 config is migrated to the v2 schema", () => {
+    const migrated = FT.normalizeConfig({
+      commands: {
+        __section_1__: "Search Engines",
+        g: {
+          name: "Google",
+          type: "default",
+          routes: [
+            {
+              supportedDevices: "*",
+              defaultUrl: "https://www.google.com",
+              customPatterns: [],
+              fallbackUrl: "https://www.google.com/search?q={args}",
+            },
+          ],
+        },
+        __section_2__: "Social",
+        "r/": {
+          name: "Subreddit",
+          type: "prefix",
+          routes: [
+            {
+              supportedDevices: "*",
+              defaultUrl: "https://www.reddit.com/r/{term}",
+              fallbackUrl: "https://www.reddit.com/r/{term}/search?q={args}",
+            },
+          ],
+        },
+        gh: {
+          name: "GitHub",
+          type: "default",
+          routes: [
+            {
+              supportedDevices: ["Android"],
+              defaultUrl: "https://m.github.com",
+              fallbackUrl: "https://m.github.com/search?q={args}",
+            },
+            {
+              supportedDevices: "*",
+              defaultUrl: "https://github.com",
+              customPatterns: [{ pattern: "u/{user}", targetUrl: "https://github.com/{user}" }],
+              fallbackUrl: "https://github.com/search?q={args}",
+            },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(FT.validateConfig(migrated), []);
+    assert.deepEqual(
+      migrated.groups.map((g) => [g.id, g.name, g.commands.map((c) => c.id)]),
+      [
+        ["search-engines", "Search Engines", ["g"]],
+        ["social", "Social", ["r", "gh"]],
+      ],
+    );
+    const go = (rawQuery, device = "Linux") => FT.parseCommand({ rawQuery, device, config: migrated }).url;
+    assert.equal(go("g kittens"), "https://www.google.com/search?q=kittens");
+    assert.equal(go("r/technology"), "https://www.reddit.com/r/technology");
+    assert.equal(go("r/technology rust"), "https://www.reddit.com/r/technology/search?q=rust");
+    assert.equal(go("gh u/octocat"), "https://github.com/octocat");
+    assert.equal(go("gh fast travel", "Android"), "https://m.github.com/search?q=fast%20travel");
+    assert.equal(go("unknown words"), "https://www.google.com/search?q=unknown%20words");
+  });
+});
+
+describe("device-local state", () => {
+  beforeEach(() => memory.clear());
+
+  test("history keeps the 50 newest searches, newest first", () => {
+    for (let i = 0; i < 60; i++) FT.addHistory(` query ${i} `, i % 2 ? "google" : null);
+    FT.addHistory("   ", null);
+    const history = FT.getHistory();
+    assert.equal(history.length, 50);
+    assert.deepEqual({ ...history[0], timestamp: 0 }, { query: "query 59", commandId: "google", timestamp: 0 });
+    FT.clearHistory();
+    assert.deepEqual(FT.getHistory(), []);
+  });
+
+  test("the v1 ignore list is carried over once", () => {
+    memory.set("typoIgnoreList", JSON.stringify(["Gti", "wat"]));
+    FT.addLocalIgnore("  NPM ");
+    assert.deepEqual(FT.loadLocalIgnores(), ["gti", "wat", "npm"]);
+    assert.equal(memory.has("typoIgnoreList"), false);
+    FT.removeLocalIgnore("WAT");
+    assert.deepEqual(FT.loadLocalIgnores(), ["gti", "npm"]);
+  });
+
+  test("dismissals auto-ignore a trigger at the threshold unless pinned", () => {
+    const typo = () => FT.parseCommand({ rawQuery: "gg cats", device: "Linux", config, ignoreList: FT.currentIgnoreList() });
+    assert.equal(typo().type, "typo");
+    FT.incrementCandidate("GG");
+    FT.incrementCandidate("gg");
+    assert.equal(typo().type, "typo");
+    FT.incrementCandidate("gg");
+    assert.equal(typo().matchType, "default-search");
+
+    FT.setDoNotIgnore("gg", true);
+    assert.equal(typo().type, "typo");
+    FT.setDoNotIgnore("gg", false);
+    FT.setAutoIgnoreThreshold(99);
+    assert.equal(FT.getAutoIgnoreThreshold(), 20);
+    assert.equal(typo().type, "typo");
+
+    FT.decrementCandidate("gg");
+    assert.deepEqual(FT.loadCandidates(), { gg: { count: 2, doNotIgnore: false } });
+    FT.removeCandidate("gg");
+    FT.setDoNotIgnore("never-seen", false);
+    FT.decrementCandidate("never-seen");
+    assert.deepEqual(FT.loadCandidates(), {});
+    FT.setDoNotIgnore("pinned", true);
+    assert.deepEqual(FT.loadCandidates(), { pinned: { count: 0, doNotIgnore: true } });
+  });
+
+  test("a permanently ignored trigger is searched as typed", () => {
+    FT.addLocalIgnore("gg");
+    const result = FT.parseCommand({ rawQuery: "gg cats", device: "Linux", config, ignoreList: FT.currentIgnoreList() });
+    assert.equal(result.url, "https://www.google.com/search?q=gg%20cats");
+  });
+
+  test("a custom config round-trips through storage", () => {
+    assert.equal(FT.getCustomConfig(), null);
+    assert.equal(FT.saveCustomConfig("remote", config, "https://example.com/config.json"), true);
+    const stored = FT.getCustomConfig();
+    assert.equal(stored.source, "remote");
+    assert.equal(stored.url, "https://example.com/config.json");
+    assert.equal(stored.config.defaultCommand, config.defaultCommand);
+    FT.clearCustomConfig();
+    assert.equal(FT.getCustomConfig(), null);
+  });
+
+  test("appearance falls back to defaults for unknown values", () => {
+    memory.set("fast-travel-appearance", JSON.stringify({ mode: "sepia", variant: "glass", accent: "red" }));
+    assert.deepEqual(FT.getAppearance(), { mode: "system", variant: "glass", shape: "pill", accent: undefined });
+  });
+});
+
+test("isFastTravelRedirectUrl only matches links that re-run a search", () => {
+  assert.equal(FT.isFastTravelRedirectUrl("https://fast-travel.kavi.sh/?q=gh"), true);
+  assert.equal(FT.isFastTravelRedirectUrl("https://someone.github.io/fast-travel/?q=gh"), true);
+  assert.equal(FT.isFastTravelRedirectUrl("https://fast-travel.kavi.sh/settings.html"), false);
+  assert.equal(FT.isFastTravelRedirectUrl("https://example.com/?q=fast-travel"), false);
+  assert.equal(FT.isFastTravelRedirectUrl("not a url"), false);
+});
