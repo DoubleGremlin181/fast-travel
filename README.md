@@ -190,13 +190,13 @@ node --test                      # parser, config and storage tests
 | `sw.js` | Service worker |
 | `config.json`, `config.schema.json` | Default commands and their schema |
 
-`config.json`, `config.schema.json`, `js/data.js` and `tests/fixtures/` come from [fast-travel-app](https://github.com/DoubleGremlin181/fast-travel-app)'s `shared/` directory. To pull in upstream changes:
+`config.json`, `config.schema.json`, `js/data.js` and `tests/fixtures/` come from [fast-travel-app](https://github.com/DoubleGremlin181/fast-travel-app)'s `shared/` directory. The fixtures are the same cases the extension and the Android app are tested against, so the three stay behaviourally identical.
+
+The **Sync config from fast-travel-app** workflow re-imports them every Monday and commits the result if the tests pass. It only runs on a schedule in this repository, never in a fork, so it will not overwrite a `config.json` you have customized; run it by hand from the Actions tab if you want the upstream defaults. To do the same locally:
 
 ```bash
 node tools/sync-from-app.mjs ../fast-travel-app && node --test
 ```
-
-The fixtures are the same cases the extension and the Android app are tested against, so the three stay behaviourally identical.
 
 ## Credits
 
