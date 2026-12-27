@@ -1,794 +1,1338 @@
 {
-  "commands": {
-    "__section_1__": "Search Engines",
-    "g": {
-      "name": "Google",
-      "type": "default",
-      "routes": [
+  "$schema": "./config.schema.json",
+  "version": 2,
+  "defaultCommand": "g",
+  "defaultSuggestionsApi": "https://suggestqueries.google.com/complete/search?client=firefox&oe=utf-8&q={query}",
+  "defaultLuckyUrl": "https://www.google.com/search?q={query}&btnI",
+  "groups": [
+    {
+      "id": "search-engines",
+      "name": "Search Engines",
+      "color": "#4285F4",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?q={args}"
-        }
-      ]
-    },
-    "ddg": {
-      "name": "DuckDuckGo",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://duckduckgo.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://duckduckgo.com/?q={args}"
-        }
-      ]
-    },
-    "bing": {
-      "name": "Bing",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.bing.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.bing.com/search?q={args}"
-        }
-      ]
-    },
-    "gi": {
-      "name": "Google Images",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.google.com/imghp",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?tbm=isch&q={args}"
-        }
-      ]
-    },
-    "og": {
-      "name": "Google - Pre AI",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?q={args}&udm=14&tbs=cdr:1,cd_min:1/1/1900,cd_max:12/31/2022"
-        }
-      ]
-    },
-    "qq": {
-      "name": "ChatGPT",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://chat.openai.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://chat.openai.com/?q={args}"
-        }
-      ]
-    },
-    "__section_2__": "Reference",
-    "dict": {
-      "name": "Dictionary.com",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.dictionary.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.dictionary.com/browse/{args}"
-        }
-      ]
-    },
-    "wut": {
-      "name": "Urban Dictionary",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.urbandictionary.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.urbandictionary.com/define.php?term={args}"
-        }
-      ]
-    },
-    "w": {
-      "name": "Wikipedia",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://en.wikipedia.org",
-          "customPatterns": [],
-          "fallbackUrl": "https://en.wikipedia.org/w/index.php?search={args}"
-        }
-      ]
-    },
-    "scholar": {
-      "name": "Google Scholar",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://scholar.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://scholar.google.com/scholar?q={args}"
-        }
-      ]
-    },
-    "__section_3__": "Utilities",
-    "calc": {
-      "name": "Desmos Scientific Calculator",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.desmos.com/scientific",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.desmos.com/scientific"
-        }
-      ]
-    },
-    "cal": {
-      "name": "Google Calendar",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://calendar.google.com",
-          "customPatterns": [
-            {
-              "pattern": "event/{title}/{date}/{time}",
-              "targetUrl": "https://calendar.google.com/calendar/r/eventedit?text={title}&dates={date}T{time}Z"
-            }
+          "id": "google",
+          "triggers": [
+            "g"
           ],
-          "fallbackUrl": "https://calendar.google.com"
-        }
-      ]
-    },
-    "maps": {
-      "name": "Google Maps",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://maps.google.com",
-          "customPatterns": [
+          "name": "Google",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=google.com&sz=128",
+          "suggestionsApi": "https://suggestqueries.google.com/complete/search?client=firefox&oe=utf-8&q={query}",
+          "routes": [
             {
-              "pattern": "directions/{from}/{to}",
-              "targetUrl": "https://maps.google.com/dir/{from}/{to}"
+              "devices": "*",
+              "defaultUrl": "https://www.google.com",
+              "searchUrl": "https://www.google.com/search?q={query}"
             }
-          ],
-          "fallbackUrl": "https://maps.google.com/?q={args}"
-        }
-      ]
-    },
-    "gd": {
-      "name": "Google Drive",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://drive.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://drive.google.com/drive/search?q={args}"
-        }
-      ]
-    },
-    "file": {
-      "name": "File Browser",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "file:///",
-          "customPatterns": [
-            {
-              "pattern": "{path}",
-              "targetUrl": "file:///{path}"
-            }
-          ],
-          "fallbackUrl": "file:///"
-        }
-      ]
-    },
-    "gm": {
-      "name": "Gmail",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://mail.google.com/mail/u/0/#inbox",
-          "customPatterns": [
-            {
-              "pattern": "u/{account_number}",
-              "targetUrl": "https://mail.google.com/mail/u/{account_number}/#inbox"
-            }
-          ],
-          "fallbackUrl": "https://mail.google.com/mail/u/0/#search/{args}"
-        }
-      ]
-    },
-    "mailto": {
-      "name": "Email",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "mailto:",
-          "customPatterns": [
-            {
-              "pattern": "{email}",
-              "targetUrl": "mailto:{email}"
-            },
-            {
-              "pattern": "{email}?subject={subject}&body={body}",
-              "targetUrl": "mailto:{email}?subject={subject}&body={body}"
-            }
-          ],
-          "fallbackUrl": "mailto:"
-        }
-      ]
-    },
-    "apps": {
-      "name": "App Stores",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": ["Android"],
-          "defaultUrl": "https://play.google.com/store",
-          "customPatterns": [
-            {
-              "pattern": "developer/{dev_name}",
-              "targetUrl": "https://play.google.com/store/apps/developer?id={dev_name}"
-            }
-          ],
-          "fallbackUrl": "https://play.google.com/store/search?q={args}"
+          ]
         },
         {
-          "supportedDevices": ["iOS"],
-          "defaultUrl": "https://apps.apple.com",
-          "customPatterns": [
-            {
-              "pattern": "developer/{dev_name}",
-              "targetUrl": "https://apps.apple.com/developer/{dev_name}"
-            }
+          "id": "duckduckgo",
+          "triggers": [
+            "ddg"
           ],
-          "fallbackUrl": "https://apps.apple.com/search?q={args}"
+          "name": "DuckDuckGo",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=duckduckgo.com&sz=128",
+          "suggestionsApi": "https://duckduckgo.com/ac/?q={query}&type=list",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://duckduckgo.com",
+              "searchUrl": "https://duckduckgo.com/?q={query}"
+            }
+          ]
         },
         {
-          "supportedDevices": ["MacOS", "Windows", "Linux", "Unknown"],
-          "defaultUrl": "https://store.steampowered.com",
-          "customPatterns": [
+          "id": "bing",
+          "triggers": [
+            "bing"
+          ],
+          "name": "Bing",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/bing.com.ico",
+          "suggestionsApi": "https://www.bing.com/osjson.aspx?query={query}",
+          "routes": [
             {
-              "pattern": "category/{category_name}",
-              "targetUrl": "https://store.steampowered.com/category/{category_name}"
+              "devices": "*",
+              "defaultUrl": "https://www.bing.com",
+              "searchUrl": "https://www.bing.com/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "gi",
+          "triggers": [
+            "gi"
+          ],
+          "name": "Google Images",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=google.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.google.com/imghp",
+              "searchUrl": "https://www.google.com/search?tbm=isch&q={query}"
+            }
+          ]
+        },
+        {
+          "id": "og",
+          "triggers": [
+            "og"
+          ],
+          "name": "Google - Pre AI",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=google.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.google.com",
+              "searchUrl": "https://www.google.com/search?q={query}&udm=14&tbs=cdr:1,cd_min:1/1/1900,cd_max:12/31/2022"
+            }
+          ]
+        },
+        {
+          "id": "qq",
+          "triggers": [
+            "qq"
+          ],
+          "name": "ChatGPT",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=chat.openai.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://chat.openai.com",
+              "searchUrl": "https://chat.openai.com/?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "qq2",
+          "triggers": [
+            "qq2"
+          ],
+          "name": "Claude",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=claude.ai&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://claude.ai",
+              "searchUrl": "https://claude.ai/new?q={query}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "name": "Reference",
+      "color": "#EA4335",
+      "commands": [
+        {
+          "id": "dict",
+          "triggers": [
+            "dict"
+          ],
+          "name": "Dictionary.com",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/dictionary.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.dictionary.com",
+              "searchUrl": "https://www.dictionary.com/browse/{query}"
+            }
+          ]
+        },
+        {
+          "id": "wut",
+          "triggers": [
+            "wut"
+          ],
+          "name": "Urban Dictionary",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/urbandictionary.com.ico",
+          "suggestionsApi": "https://api.urbandictionary.com/v0/autocomplete?term={query}",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.urbandictionary.com",
+              "searchUrl": "https://www.urbandictionary.com/define.php?term={query}"
+            }
+          ]
+        },
+        {
+          "id": "wikipedia",
+          "triggers": [
+            "w"
+          ],
+          "name": "Wikipedia",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=en.wikipedia.org&sz=128",
+          "suggestionsApi": "https://en.wikipedia.org/w/api.php?action=opensearch&search={query}&format=json",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://en.wikipedia.org",
+              "searchUrl": "https://en.wikipedia.org/w/index.php?search={query}"
+            }
+          ]
+        },
+        {
+          "id": "scholar",
+          "triggers": [
+            "scholar"
+          ],
+          "name": "Google Scholar",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=scholar.google.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://scholar.google.com",
+              "searchUrl": "https://scholar.google.com/scholar?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "annas-archive",
+          "triggers": [
+            "aa"
+          ],
+          "name": "Anna's Archive",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=annas-archive.org&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://annas-archive.gl",
+              "searchUrl": "https://annas-archive.gl/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "libgen",
+          "triggers": [
+            "lg"
+          ],
+          "name": "Library Genesis",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=libgen.li&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://libgen.li",
+              "searchUrl": "https://libgen.li/index.php?req={query}"
+            }
+          ]
+        },
+        {
+          "id": "scihub",
+          "triggers": [
+            "sci"
+          ],
+          "name": "Sci-Hub",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=sci-hub.ru&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://sci-hub.ru",
+              "searchUrl": "https://sci-hub.ru/{query}"
+            }
+          ]
+        },
+        {
+          "id": "arxiv",
+          "triggers": [
+            "arxiv"
+          ],
+          "name": "arXiv",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=arxiv.org&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://arxiv.org",
+              "searchUrl": "https://arxiv.org/search/?query={query}&searchtype=all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "utilities",
+      "name": "Utilities",
+      "color": "#34A853",
+      "commands": [
+        {
+          "id": "calc",
+          "triggers": [
+            "calc"
+          ],
+          "name": "Desmos Scientific Calculator",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=desmos.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.desmos.com/scientific",
+              "searchUrl": "https://www.desmos.com/scientific"
+            }
+          ]
+        },
+        {
+          "id": "cal",
+          "triggers": [
+            "cal"
+          ],
+          "name": "Google Calendar",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/calendar_2020q4/v10/web-96dp/logo_calendar_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://calendar.google.com",
+              "searchUrl": "https://calendar.google.com",
+              "patterns": [
+                {
+                  "match": "event/{title}/{date}/{time}",
+                  "url": "https://calendar.google.com/calendar/r/eventedit?text={title}&dates={date}T{time}Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "google-maps",
+          "triggers": [
+            "mp"
+          ],
+          "name": "Google Maps",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/maps.google.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://maps.google.com",
+              "searchUrl": "https://maps.google.com/?q={query}",
+              "patterns": [
+                {
+                  "match": "directions/{from}/{to}",
+                  "url": "https://maps.google.com/dir/{from}/{to}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gd",
+          "triggers": [
+            "gd"
+          ],
+          "name": "Google Drive",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/drive_2020q4/v10/web-96dp/logo_drive_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://drive.google.com",
+              "searchUrl": "https://drive.google.com/drive/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "file",
+          "triggers": [
+            "fl"
+          ],
+          "name": "File Browser",
+          "type": "standard",
+          "routes": [
+            {
+              "devices": [
+                "Windows",
+                "MacOS",
+                "Linux",
+                "Unknown"
+              ],
+              "defaultUrl": "file:///",
+              "patterns": [
+                {
+                  "match": "{path}",
+                  "url": "file:///{path}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gmail",
+          "triggers": [
+            "gm"
+          ],
+          "name": "Gmail",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/gmail_2020q4/v10/web-96dp/logo_gmail_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://mail.google.com/mail/u/0/#inbox",
+              "searchUrl": "https://mail.google.com/mail/u/0/#search/{query}",
+              "patterns": [
+                {
+                  "match": "u/{account_number}",
+                  "url": "https://mail.google.com/mail/u/{account_number}/#inbox"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mailto",
+          "triggers": [
+            "mailto"
+          ],
+          "name": "Email",
+          "type": "standard",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "mailto:",
+              "patterns": [
+                {
+                  "match": "{email}",
+                  "url": "mailto:{email}"
+                },
+                {
+                  "match": "{email}?subject={subject}&body={body}",
+                  "url": "mailto:{email}?subject={subject}&body={body}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "app-stores",
+          "triggers": [
+            "ap"
+          ],
+          "name": "App Stores",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=play.google.com&sz=128",
+          "iconOverrides": [
+            {
+              "devices": [
+                "iOS"
+              ],
+              "iconUrl": "https://www.google.com/s2/favicons?domain=apps.apple.com&sz=128"
+            },
+            {
+              "devices": [
+                "Windows",
+                "MacOS",
+                "Linux",
+                "Unknown"
+              ],
+              "iconUrl": "https://www.google.com/s2/favicons?domain=store.steampowered.com&sz=128"
             }
           ],
-          "fallbackUrl": "https://store.steampowered.com/search/?term={args}"
-        }
-      ]
-    },
-    "ub": {
-      "name": "Unblock via archive.today",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://archive.today",
-          "customPatterns": [],
-          "fallbackUrl": "https://archive.today/submit/?url={args}"
-        }
-      ]
-    },
-    "fa": {
-      "name": "FlightAware",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.flightaware.com/",
-          "customPatterns": [
+          "routes": [
             {
-              "pattern": "f/{flight_number}",
-              "targetUrl": "https://flightaware.com/live/flight/{flight_number}"
+              "devices": [
+                "Android"
+              ],
+              "defaultUrl": "https://play.google.com/store",
+              "searchUrl": "https://play.google.com/store/search?q={query}",
+              "patterns": [
+                {
+                  "match": "developer/{dev_name}",
+                  "url": "https://play.google.com/store/apps/developer?id={dev_name}"
+                }
+              ]
             },
             {
-              "pattern": "a/{airport_code}",
-              "targetUrl": "https://flightaware.com/live/airport/{airport_code}"
+              "devices": [
+                "iOS"
+              ],
+              "defaultUrl": "https://apps.apple.com",
+              "searchUrl": "https://apps.apple.com/search?q={query}",
+              "patterns": [
+                {
+                  "match": "developer/{dev_name}",
+                  "url": "https://apps.apple.com/developer/{dev_name}"
+                }
+              ]
+            },
+            {
+              "devices": [
+                "MacOS",
+                "Windows",
+                "Linux",
+                "Unknown"
+              ],
+              "defaultUrl": "https://store.steampowered.com",
+              "searchUrl": "https://store.steampowered.com/search/?term={query}",
+              "patterns": [
+                {
+                  "match": "category/{category_name}",
+                  "url": "https://store.steampowered.com/category/{category_name}"
+                }
+              ]
             }
+          ]
+        },
+        {
+          "id": "ub",
+          "triggers": [
+            "ub"
           ],
-          "fallbackUrl": "https://flightaware.com/live/flight/{args}"
-        }
-      ]
-    },
-    "__section_4__": "News",
-    "hn": {
-      "name": "Hacker News",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://news.ycombinator.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://hn.algolia.com/?q={args}"
-        }
-      ]
-    },
-    "r": {
-      "name": "Reddit",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.reddit.com",
-          "customPatterns": [
+          "name": "Unblock via archive.today",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=archive.today&sz=128",
+          "routes": [
             {
-              "pattern": "r/{subreddit}",
-              "targetUrl": "https://www.reddit.com/r/{subreddit}"
-            },
-            {
-              "pattern": "u/{username}",
-              "targetUrl": "https://www.reddit.com/user/{username}"
+              "devices": "*",
+              "defaultUrl": "https://archive.today",
+              "searchUrl": "https://archive.today/submit/?url={query}"
             }
+          ]
+        },
+        {
+          "id": "wayback",
+          "triggers": [
+            "wb"
           ],
-          "fallbackUrl": "https://www.google.com/search?q=site:reddit.com+{args}"
-        }
-      ]
-    },
-    "r/": {
-      "name": "Reddit - Prefix",
-      "type": "prefix",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.reddit.com/r/{term}",
-          "fallbackUrl": "https://www.google.com/search?q=site%3Areddit.com%2Fr%2F{term}+{args}"
-        }
-      ]
-    },
-    "news": {
-      "name": "Google News",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://news.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://news.google.com/search?q={args}"
-        }
-      ]
-    },
-    "nyt": {
-      "name": "New York Times",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.nytimes.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.nytimes.com/search?query={args}"
-        }
-      ]
-    },
-    "__section_5__": "Media & Entertainment",
-    "yt": {
-      "name": "YouTube",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.youtube.com",
-          "customPatterns": [
+          "name": "Wayback Machine",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=web.archive.org&sz=128",
+          "routes": [
             {
-              "pattern": "subs",
-              "targetUrl": "https://www.youtube.com/feed/subscriptions"
-            },
-            {
-              "pattern": "c/{channel_name}",
-              "targetUrl": "https://www.youtube.com/c/{channel_name}"
+              "devices": "*",
+              "defaultUrl": "https://web.archive.org",
+              "searchUrl": "https://web.archive.org/web/*/{query}"
             }
-          ],
-          "fallbackUrl": "https://www.youtube.com/results?search_query={args}"
-        }
-      ]
-    },
-    "sp": {
-      "name": "Spotify",
-      "type": "default",
-      "routes": [
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://open.spotify.com",
-          "customPatterns": [
+          "id": "fmhy",
+          "triggers": [
+            "fmhy"
+          ],
+          "name": "FMHY",
+          "type": "redirect",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=fmhy.net&sz=128",
+          "routes": [
             {
-              "pattern": "track/{track_id}",
-              "targetUrl": "https://open.spotify.com/track/{track_id}"
-            },
-            {
-              "pattern": "album/{album_id}",
-              "targetUrl": "https://open.spotify.com/album/{album_id}"
-            },
-            {
-              "pattern": "artist/{artist_id}",
-              "targetUrl": "https://open.spotify.com/artist/{artist_id}"
-            },
-            {
-              "pattern": "playlist/{playlist_id}",
-              "targetUrl": "https://open.spotify.com/playlist/{playlist_id}"
+              "devices": "*",
+              "defaultUrl": "https://fmhy.net"
             }
+          ]
+        },
+        {
+          "id": "1337x",
+          "triggers": [
+            "1337x",
+            "tr"
           ],
-          "fallbackUrl": "https://open.spotify.com/search/{args}"
-        }
-      ]
-    },
-    "cr": {
-      "name": "Crunchyroll",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.crunchyroll.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?q=site:crunchyroll.com+{args}"
-        }
-      ]
-    },
-    "ttv": {
-      "name": "Twitch TV",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.twitch.tv",
-          "customPatterns": [
+          "name": "1337x",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=1337x.to&sz=128",
+          "routes": [
             {
-              "pattern": "u/{username}",
-              "targetUrl": "https://www.twitch.tv/{username}"
-            },
-            {
-              "pattern": "c/{category}",
-              "targetUrl": "https://www.twitch.tv/directory/category/{category}"
+              "devices": "*",
+              "defaultUrl": "https://1337x.to",
+              "searchUrl": "https://1337x.to/search/{query}/1/"
             }
+          ]
+        },
+        {
+          "id": "btdig",
+          "triggers": [
+            "btdig"
           ],
-          "fallbackUrl": "https://www.twitch.tv/search?term={args}"
-        }
-      ]
-    },
-    "__section_6__": "Social Media",
-    "fb": {
-      "name": "Facebook",
-      "type": "default",
-      "routes": [
+          "name": "BTDigg",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=btdig.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://btdig.com",
+              "searchUrl": "https://btdig.com/search?q={query}"
+            }
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.facebook.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.facebook.com/search/top/?q={args}"
+          "id": "flightaware",
+          "triggers": [
+            "fa"
+          ],
+          "name": "FlightAware",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=flightaware.com&sz=128",
+          "normalize": [
+            "stripSpaces"
+          ],
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://beta.flightaware.com/",
+              "searchUrl": "https://beta.flightaware.com/live/flight/{query}",
+              "patterns": [
+                {
+                  "match": "f/{flight_number}",
+                  "url": "https://beta.flightaware.com/live/flight/{flight_number}"
+                },
+                {
+                  "match": "a/{airport_code}",
+                  "url": "https://beta.flightaware.com/live/airport/{airport_code}"
+                },
+                {
+                  "match": "{code:3}",
+                  "url": "https://beta.flightaware.com/live/airport/{code}"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
-    "wa": {
-      "name": "WhatsApp",
-      "type": "default",
-      "routes": [
+    {
+      "id": "news",
+      "name": "News",
+      "color": "#FBBC04",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://web.whatsapp.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://api.whatsapp.com/send?text={args}"
-        }
-      ]
-    },
-    "ig": {
-      "name": "Instagram",
-      "type": "default",
-      "routes": [
+          "id": "hn",
+          "triggers": [
+            "hn"
+          ],
+          "name": "Hacker News",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=news.ycombinator.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://news.ycombinator.com",
+              "searchUrl": "https://hn.algolia.com/?q={query}"
+            }
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.instagram.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.instagram.com/explore/tags/{args}"
-        }
-      ]
-    },
-    "discord": {
-      "name": "Discord",
-      "type": "default",
-      "routes": [
+          "id": "reddit",
+          "triggers": [
+            "r"
+          ],
+          "name": "Reddit",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/reddit.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.reddit.com",
+              "searchUrl": "https://www.google.com/search?q=site:reddit.com+{query}",
+              "patterns": [
+                {
+                  "match": "r/{subreddit}",
+                  "url": "https://www.reddit.com/r/{subreddit}"
+                },
+                {
+                  "match": "u/{username}",
+                  "url": "https://www.reddit.com/user/{username}"
+                }
+              ]
+            }
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://discord.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://discord.com"
+          "id": "reddit-prefix",
+          "triggers": [
+            "r/"
+          ],
+          "name": "Reddit - Prefix",
+          "type": "prefix",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/reddit.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.reddit.com/r/{term}",
+              "searchUrl": "https://www.google.com/search?q=site%3Areddit.com%2Fr%2F{term}+{query}"
+            }
+          ]
+        },
+        {
+          "id": "news",
+          "triggers": [
+            "nw"
+          ],
+          "name": "Google News",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/news.google.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://news.google.com",
+              "searchUrl": "https://news.google.com/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "nyt",
+          "triggers": [
+            "nyt"
+          ],
+          "name": "New York Times",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/nytimes.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.nytimes.com",
+              "searchUrl": "https://www.nytimes.com/search?query={query}"
+            }
+          ]
         }
       ]
     },
-    "__section_7__": "Weather",
-    "weather": {
+    {
+      "id": "media-entertainment",
+      "name": "Media & Entertainment",
+      "color": "#9C27B0",
+      "commands": [
+        {
+          "id": "youtube",
+          "triggers": [
+            "yt"
+          ],
+          "name": "YouTube",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/youtube.com.ico",
+          "suggestionsApi": "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&oe=utf-8&q={query}",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.youtube.com",
+              "searchUrl": "https://www.youtube.com/results?search_query={query}",
+              "patterns": [
+                {
+                  "match": "subs",
+                  "url": "https://www.youtube.com/feed/subscriptions"
+                },
+                {
+                  "match": "c/{channel_name}",
+                  "url": "https://www.youtube.com/c/{channel_name}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sp",
+          "triggers": [
+            "sp"
+          ],
+          "name": "Spotify",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/open.spotify.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://open.spotify.com",
+              "searchUrl": "https://open.spotify.com/search/{query}",
+              "patterns": [
+                {
+                  "match": "track/{track_id}",
+                  "url": "https://open.spotify.com/track/{track_id}"
+                },
+                {
+                  "match": "album/{album_id}",
+                  "url": "https://open.spotify.com/album/{album_id}"
+                },
+                {
+                  "match": "artist/{artist_id}",
+                  "url": "https://open.spotify.com/artist/{artist_id}"
+                },
+                {
+                  "match": "playlist/{playlist_id}",
+                  "url": "https://open.spotify.com/playlist/{playlist_id}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cr",
+          "triggers": [
+            "cr"
+          ],
+          "name": "Crunchyroll",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/crunchyroll.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.crunchyroll.com",
+              "searchUrl": "https://www.google.com/search?q=site:crunchyroll.com+{query}"
+            }
+          ]
+        },
+        {
+          "id": "ttv",
+          "triggers": [
+            "ttv"
+          ],
+          "name": "Twitch TV",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/twitch.tv.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.twitch.tv",
+              "searchUrl": "https://www.twitch.tv/search?term={query}",
+              "patterns": [
+                {
+                  "match": "u/{username}",
+                  "url": "https://www.twitch.tv/{username}"
+                },
+                {
+                  "match": "c/{category}",
+                  "url": "https://www.twitch.tv/directory/category/{category}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lyrics",
+          "triggers": [
+            "ly"
+          ],
+          "name": "Lyrics",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/genius.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://genius.com",
+              "searchUrl": "https://genius.com/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "mangadex",
+          "triggers": [
+            "mdex"
+          ],
+          "name": "MangaDex",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=mangadex.org&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://mangadex.org",
+              "searchUrl": "https://mangadex.org/titles?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "nyaa",
+          "triggers": [
+            "nyaa"
+          ],
+          "name": "Nyaa",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=nyaa.si&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://nyaa.si",
+              "searchUrl": "https://nyaa.si/?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "miruro",
+          "triggers": [
+            "miruro",
+            "ani"
+          ],
+          "name": "Miruro",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=miruro.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.miruro.com",
+              "searchUrl": "https://www.miruro.com/search?query={query}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "social-media",
+      "name": "Social Media",
+      "color": "#FF9800",
+      "commands": [
+        {
+          "id": "fb",
+          "triggers": [
+            "fb"
+          ],
+          "name": "Facebook",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=facebook.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.facebook.com",
+              "searchUrl": "https://www.facebook.com/search/top/?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "wa",
+          "triggers": [
+            "wa"
+          ],
+          "name": "WhatsApp",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=whatsapp.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://web.whatsapp.com",
+              "searchUrl": "https://api.whatsapp.com/send?text={query}"
+            }
+          ]
+        },
+        {
+          "id": "ig",
+          "triggers": [
+            "ig"
+          ],
+          "name": "Instagram",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/instagram.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.instagram.com",
+              "searchUrl": "https://www.instagram.com/explore/search/keyword/?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "discord",
+          "triggers": [
+            "dc"
+          ],
+          "name": "Discord",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/discord.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://discord.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weather",
       "name": "Weather",
-      "type": "default",
-      "routes": [
+      "color": "#00897B",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.google.com/search?q=weather",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?q=weather+{args}"
-        }
-      ]
-    },
-    "fog": {
-      "name": "Fog",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://fog.today/",
-          "customPatterns": [],
-          "fallbackUrl": "https://fog.today/"
-        }
-      ]
-    },
-    "__section_8__": "Developer & Cloud",
-    "st": {
-      "name": "Speed Test",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://fast.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://fast.com"
-        }
-      ]
-    },
-    "whois": {
-      "name": "Whois",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.whois.com/whois/",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.whois.com/whois/{args}"
-        }
-      ]
-    },
-    "time": {
-      "name": "Time",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://time.is",
-          "customPatterns": [],
-          "fallbackUrl": "https://time.is/{args}"
-        }
-      ]
-    },
-    "ip": {
-      "name": "My IP",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.whatismyip.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.whatismyip.com"
-        }
-      ]
-    },
-    "aws": {
-      "name": "AWS Console",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://aws.amazon.com/console/",
-          "customPatterns": [],
-          "fallbackUrl": "https://aws.amazon.com/console/"
-        }
-      ]
-    },
-    "gcp": {
-      "name": "Google Cloud Console",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://console.cloud.google.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://console.cloud.google.com"
-        }
-      ]
-    },
-    "py": {
-      "name": "Python Docs",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://docs.python.org/3",
-          "customPatterns": [],
-          "fallbackUrl": "https://docs.python.org/3/search.html?q={args}"
-        }
-      ]
-    },
-    "js": {
-      "name": "JavaScript MDN",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
-          "customPatterns": [],
-          "fallbackUrl": "https://developer.mozilla.org/en-US/search?q={args}"
-        }
-      ]
-    },
-    "man": {
-      "name": "Linux Man Pages",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://man7.org/linux/man-pages/",
-          "customPatterns": [],
-          "fallbackUrl": "https://man7.org/linux/man-pages/?query={args}"
-        }
-      ]
-    },
-    "bash": {
-      "name": "Explain Shell",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://explainshell.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://explainshell.com/explain?cmd={args}"
-        }
-      ]
-    },
-    "gh": {
-      "name": "GitHub",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://github.com",
-          "customPatterns": [
-            {
-              "pattern": "u/{username}",
-              "targetUrl": "https://github.com/search?q={username}&type=users"
-            },
-            {
-              "pattern": "r/{repo}",
-              "targetUrl": "https://github.com/search?q={repo}&type=repositories"
-            },
-            {
-              "pattern": "{username}/{repo}",
-              "targetUrl": "https://github.com/{username}/{repo}"
-            }
+          "id": "weather",
+          "triggers": [
+            "wx"
           ],
-          "fallbackUrl": "https://github.com/search?q={args}"
+          "name": "Weather",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=google.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.google.com/search?q=weather",
+              "searchUrl": "https://www.google.com/search?q=weather+{query}"
+            }
+          ]
+        },
+        {
+          "id": "fog",
+          "triggers": [
+            "fog"
+          ],
+          "name": "Fog",
+          "type": "redirect",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/fog.today.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://fog.today/"
+            }
+          ]
         }
       ]
     },
-    "gist": {
-      "name": "GitHub Gist",
-      "type": "default",
-      "routes": [
+    {
+      "id": "developer-cloud",
+      "name": "Developer & Cloud",
+      "color": "#C2185B",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://gist.github.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://gist.github.com/search?q={args}"
+          "id": "st",
+          "triggers": [
+            "st"
+          ],
+          "name": "Speed Test",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/fast.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://fast.com",
+              "searchUrl": "https://fast.com"
+            }
+          ]
+        },
+        {
+          "id": "whois",
+          "triggers": [
+            "whois"
+          ],
+          "name": "Whois",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=whois.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.whois.com/whois/",
+              "searchUrl": "https://www.whois.com/whois/{query}"
+            }
+          ]
+        },
+        {
+          "id": "time",
+          "triggers": [
+            "tm"
+          ],
+          "name": "Time",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=time.is&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://time.is",
+              "searchUrl": "https://time.is/{query}"
+            }
+          ]
+        },
+        {
+          "id": "ip",
+          "triggers": [
+            "ip"
+          ],
+          "name": "My IP",
+          "type": "redirect",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/whatismyip.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.whatismyip.com"
+            }
+          ]
+        },
+        {
+          "id": "aws",
+          "triggers": [
+            "aws"
+          ],
+          "name": "AWS Console",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=aws.amazon.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://aws.amazon.com/console/",
+              "searchUrl": "https://aws.amazon.com/console/"
+            }
+          ]
+        },
+        {
+          "id": "gcp",
+          "triggers": [
+            "gcp"
+          ],
+          "name": "Google Cloud Console",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=console.cloud.google.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://console.cloud.google.com",
+              "searchUrl": "https://console.cloud.google.com"
+            }
+          ]
+        },
+        {
+          "id": "py",
+          "triggers": [
+            "py"
+          ],
+          "name": "Python Docs",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=docs.python.org&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://docs.python.org/3",
+              "searchUrl": "https://docs.python.org/3/search.html?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "js",
+          "triggers": [
+            "js"
+          ],
+          "name": "JavaScript MDN",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/developer.mozilla.org.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+              "searchUrl": "https://developer.mozilla.org/en-US/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "man",
+          "triggers": [
+            "man"
+          ],
+          "name": "Linux Man Pages",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/man7.org.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://man7.org/linux/man-pages/",
+              "searchUrl": "https://man7.org/linux/man-pages/?query={query}"
+            }
+          ]
+        },
+        {
+          "id": "bash",
+          "triggers": [
+            "bash"
+          ],
+          "name": "Explain Shell",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=explainshell.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://explainshell.com",
+              "searchUrl": "https://explainshell.com/explain?cmd={query}"
+            }
+          ]
+        },
+        {
+          "id": "github",
+          "triggers": [
+            "gh"
+          ],
+          "name": "GitHub",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=github.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://github.com",
+              "searchUrl": "https://github.com/search?q={query}",
+              "patterns": [
+                {
+                  "match": "u/{username}",
+                  "url": "https://github.com/search?q={username}&type=users"
+                },
+                {
+                  "match": "r/{repo}",
+                  "url": "https://github.com/search?q={repo}&type=repositories"
+                },
+                {
+                  "match": "{username}/{repo}",
+                  "url": "https://github.com/{username}/{repo}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gist",
+          "triggers": [
+            "gst"
+          ],
+          "name": "GitHub Gist",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=gist.github.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://gist.github.com",
+              "searchUrl": "https://gist.github.com/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "paste",
+          "triggers": [
+            "pb"
+          ],
+          "name": "Pastebin",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=pastebin.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://pastebin.com",
+              "searchUrl": "https://pastebin.com/search?q={query}"
+            }
+          ]
+        },
+        {
+          "id": "me",
+          "triggers": [
+            "me"
+          ],
+          "name": "Creators Blog",
+          "type": "redirect",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/kavi.sh.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://kavi.sh"
+            }
+          ]
         }
       ]
     },
-    "paste": {
-      "name": "Pastebin",
-      "type": "default",
-      "routes": [
+    {
+      "id": "finance-investing",
+      "name": "Finance & Investing",
+      "color": "#5E35B1",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://pastebin.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://pastebin.com/search?q={args}"
+          "id": "fid",
+          "triggers": [
+            "fid"
+          ],
+          "name": "Fidelity",
+          "type": "standard",
+          "iconUrl": "https://www.google.com/s2/favicons?domain=fidelity.com&sz=128",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://www.fidelity.com",
+              "searchUrl": "https://www.google.com/search?q=site%3Afidelity.com+{query}"
+            }
+          ]
+        },
+        {
+          "id": "stocks",
+          "triggers": [
+            "stk"
+          ],
+          "name": "Yahoo Finance",
+          "type": "standard",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/finance.yahoo.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://finance.yahoo.com",
+              "searchUrl": "https://finance.yahoo.com/lookup?s={query}"
+            }
+          ]
+        },
+        {
+          "id": "stock-quote",
+          "triggers": [
+            "$"
+          ],
+          "name": "Stock Quote - Prefix",
+          "type": "prefix",
+          "iconUrl": "https://icons.duckduckgo.com/ip3/finance.yahoo.com.ico",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://finance.yahoo.com/quote/{term}"
+            }
+          ]
         }
       ]
     },
-    "me": {
-      "name": "Creators Blog",
-      "type": "default",
-      "routes": [
+    {
+      "id": "productivity-suite",
+      "name": "Productivity Suite",
+      "color": "#455A64",
+      "commands": [
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://kavi.sh",
-          "customPatterns": [],
-          "fallbackUrl": "https://kavi.sh"
-        }
-      ]
-    },
-    "__section_9__": "Finance & Investing",
-    "fid": {
-      "name": "Fidelity",
-      "type": "default",
-      "routes": [
+          "id": "docs",
+          "triggers": [
+            "doc"
+          ],
+          "name": "Google Docs",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/docs_2020q4/v10/web-96dp/logo_docs_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://docs.google.com/document/u/0/",
+              "searchUrl": "https://docs.google.com/document/u/0/?q={query}"
+            }
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://www.fidelity.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://www.google.com/search?q=site%3Afidelity.com+{args}"
-        }
-      ]
-    },
-    "stocks": {
-      "name": "Yahoo Finance",
-      "type": "default",
-      "routes": [
+          "id": "slides",
+          "triggers": [
+            "sl"
+          ],
+          "name": "Google Slides",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/slides_2020q4/v10/web-96dp/logo_slides_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://docs.google.com/presentation/u/0/",
+              "searchUrl": "https://docs.google.com/presentation/u/0/?q={query}"
+            }
+          ]
+        },
         {
-          "supportedDevices": "*",
-          "defaultUrl": "https://finance.yahoo.com",
-          "customPatterns": [],
-          "fallbackUrl": "https://finance.yahoo.com/lookup?s={args}"
-        }
-      ]
-    },
-    "$": {
-      "name": "Stock Quote - Prefix",
-      "type": "prefix",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://finance.yahoo.com/quote/{term}",
-          "fallbackUrl": "https://finance.yahoo.com/quote/{term}"
-        }
-      ]
-    },
-    "__section_10__": "Productivity Suite",
-    "docs": {
-      "name": "Google Docs",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://docs.google.com/document/u/0/",
-          "customPatterns": [],
-          "fallbackUrl": "https://docs.google.com/document/u/0/?q={args}"
-        }
-      ]
-    },
-    "slides": {
-      "name": "Google Slides",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://docs.google.com/presentation/u/0/",
-          "customPatterns": [],
-          "fallbackUrl": "https://docs.google.com/presentation/u/0/?q={args}"
-        }
-      ]
-    },
-    "sheets": {
-      "name": "Google Sheets",
-      "type": "default",
-      "routes": [
-        {
-          "supportedDevices": "*",
-          "defaultUrl": "https://docs.google.com/spreadsheets/u/0/",
-          "customPatterns": [],
-          "fallbackUrl": "https://docs.google.com/spreadsheets/u/0/?q={args}"
+          "id": "sheets",
+          "triggers": [
+            "sh"
+          ],
+          "name": "Google Sheets",
+          "type": "standard",
+          "iconUrl": "https://fonts.gstatic.com/s/i/productlogos/sheets_2020q4/v10/web-96dp/logo_sheets_2020q4_color_2x_web_96dp.png",
+          "routes": [
+            {
+              "devices": "*",
+              "defaultUrl": "https://docs.google.com/spreadsheets/u/0/",
+              "searchUrl": "https://docs.google.com/spreadsheets/u/0/?q={query}"
+            }
+          ]
         }
       ]
     }
-  }
+  ],
+  "ignoreList": []
 }

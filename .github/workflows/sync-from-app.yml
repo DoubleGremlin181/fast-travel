@@ -1,0 +1,84 @@
+name: Sync config from fast-travel-app
+
+# Keeps the default commands in step with the Fast Travel extension and Android
+# app. Their shared config changes without anyone touching this repository (a
+# weekly job there replaces dead mirror domains, and commands get added), so
+# once a week this pulls it in: config.json, config.schema.json, js/data.js and
+# the shared test fixtures, via tools/sync-from-app.mjs.
+#
+# The result is committed to the default branch only if the tests pass against
+# it. A failure means upstream changed something this site's port of the parser
+# doesn't handle yet (a new config field, a new fixture); nothing is committed
+# and the failed run is the signal to update js/core.js.
+#
+# The schedule runs in the upstream repository only: a fork's config.json is
+# its owner's and must not be overwritten behind their back. Fork owners who do
+# want the upstream defaults can run this by hand (Actions → Run workflow).
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC, after the app's own 06:00 domain check
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-from-app
+  cancel-in-progress: false
+
+jobs:
+  # GitHub switches scheduled workflows off after 60 days without repository
+  # activity, and this repository is often quiet for longer than that.
+  # Re-enabling the workflow through the API resets that timer (the same
+  # technique fast-travel-app uses for its domain check).
+  keepalive:
+    if: github.event_name == 'schedule' && github.repository == 'DoubleGremlin181/fast-travel'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable this workflow to reset the inactivity timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync-from-app.yml/enable"
+
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'DoubleGremlin181/fast-travel'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this site
+        uses: actions/checkout@v4
+
+      - name: Checkout fast-travel-app
+        uses: actions/checkout@v4
+        with:
+          repository: DoubleGremlin181/fast-travel-app
+          path: .fast-travel-app
+          sparse-checkout: shared
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Import the shared config, word lists and fixtures
+        run: |
+          node tools/sync-from-app.mjs .fast-travel-app
+          echo "app_sha=$(git -C .fast-travel-app rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          rm -rf .fast-travel-app
+
+      - name: Test against the imported files
+        run: node --test
+
+      - name: Commit if anything changed
+        run: |
+          git add config.json config.schema.json js/data.js tests/fixtures
+          if git diff --cached --quiet; then
+            echo "Already in step with fast-travel-app@${app_sha}."
+            exit 0
+          fi
+          git config user.name "fast-travel-bot"
+          git config user.email "fast-travel-bot@users.noreply.github.com"
+          git commit -m "chore(config): sync from fast-travel-app@${app_sha}"
+          git push

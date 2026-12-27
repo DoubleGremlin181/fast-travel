@@ -1,0 +1,720 @@
+/* Fast Travel — search page. Ported from the extension's new tab page
+ * (fast-travel-app: extension/src/newtab/newtab.css). Tokens: css/theme.css. */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  background: var(--bg);
+}
+
+/* A search that arrived as "?q=" is being resolved (js/core.js): stay blank
+ * instead of flashing the page on the way to the destination. */
+html[data-pending] body {
+  visibility: hidden;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 50;
+}
+
+#top-bar > * {
+  pointer-events: auto;
+}
+
+#wordmark {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity var(--duration-med) var(--ease);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wordmark-chevron {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+body:hover #wordmark,
+body:focus-within #wordmark {
+  opacity: 1;
+}
+
+#settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: background var(--duration-short) var(--ease), color var(--duration-short) var(--ease), opacity var(--duration-med) var(--ease);
+  opacity: 0.55;
+}
+
+#settings-link:hover,
+#settings-link:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+  opacity: 1;
+  outline: none;
+}
+
+body:hover #settings-link {
+  opacity: 1;
+}
+
+#app {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+#search-container {
+  margin-top: 22vh;
+}
+
+#search-wrapper {
+  position: relative;
+}
+
+#leading-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+#leading-icon.is-command {
+  background: transparent;
+}
+
+#leading-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+#leading-icon.monogram {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#leading-icon svg {
+  display: block;
+}
+
+#search-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 20px 0 50px;
+  font-size: 16px;
+  font-family: var(--font);
+  border: var(--search-bar-border);
+  border-radius: var(--search-shape-radius);
+  background: var(--search-bar-bg);
+  color: var(--search-bar-fg);
+  box-shadow: var(--search-bar-shadow);
+  backdrop-filter: var(--search-bar-backdrop-filter);
+  -webkit-backdrop-filter: var(--search-bar-backdrop-filter);
+  outline: none;
+  transition: background var(--duration-short) var(--ease), box-shadow var(--duration-short) var(--ease), border-radius var(--duration-short) var(--ease);
+}
+
+#search-input:focus {
+  background: var(--search-bar-bg);
+  box-shadow: 0 0 0 2px var(--primary), var(--search-bar-shadow);
+}
+
+#search-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+/* Show the tail of overflowing single-line LTR text with the ellipsis on the
+ * left. `direction: rtl` flips the overflow side; `text-align: left` keeps
+ * non-overflowing content reading from the left edge. Bidi keeps LTR runs in
+ * order, so the visible text reads normally. */
+.tail-visible {
+  direction: rtl;
+  text-align: left;
+}
+
+/* Dropdown-open collapses the bar's bottom corners so it flows into suggestions.
+ * We still respect the user's shape preset on the top corners so the transition
+ * from pill/rounded/square/soft to open-state feels continuous. */
+#search-wrapper.dropdown-open #search-input {
+  border-radius: min(var(--search-shape-radius, 26px), 26px) min(var(--search-shape-radius, 26px), 26px) 0 0;
+  box-shadow: none;
+  background: var(--search-bar-bg);
+}
+
+#search-wrapper.dropdown-open #suggestions-dropdown {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+#search-hint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+#search-hint kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+/* Suggestions dropdown */
+#suggestions-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-2);
+  z-index: 100;
+  /* Fits the densest bounded case — a full 8-item recent-history list plus its
+   * separator and "Clear history" button (~431px) — so that list never shows
+   * an unnecessary scrollbar. Rows never wrap (nowrap + ellipsis), so content
+   * height stays bounded; overflow-y is kept only as a safety net.
+   * overflow-x is pinned to hidden so it can't implicitly compute to `auto`
+   * (which happens when only overflow-y is set) and draw a stray bar. */
+  max-height: 460px;
+  overflow: hidden auto;
+  padding: 4px 0 6px;
+  animation: dropdown-in var(--duration-short) var(--ease);
+}
+
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#suggestions-dropdown.hidden {
+  display: none;
+}
+
+.suggestion-separator {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 14px;
+}
+
+.suggestion-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+  background: var(--surface-hover);
+}
+
+.suggestion-favicon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.suggestion-favicon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.suggestion-favicon.monogram {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.suggestion-favicon.globe {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.suggestion-trailing-arrow {
+  color: var(--text-placeholder);
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Populate-without-search button on the trailing edge of suggestion rows.
+ * Mirrors the IconButton on Android: clicking fills the input but doesn't
+ * submit, so users can refine the query before searching. Click on the row
+ * itself still searches (or, for command rows, populates). */
+.suggestion-populate-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-placeholder);
+}
+
+.suggestion-populate-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.suggestion-command .suggestion-trigger {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.suggestion-command .suggestion-cmd-name {
+  color: var(--text);
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-api .suggestion-text {
+  color: var(--text);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestion-history .suggestion-history-text {
+  color: var(--text);
+  font-size: 14px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-history .suggestion-history-time {
+  font-size: 11px;
+  color: var(--text-placeholder);
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+/* Frecency-promoted top hit: bold text plus the "Top hit" badge, and nothing
+   else. It carries NO background, border or accent rule — every one of those
+   reads as "this row is selected", but the row is not selected and Enter still
+   searches the typed text. Selection is .active's fill, exclusively. */
+.suggestion-item.suggestion-top-hit .suggestion-history-text {
+  font-weight: 600;
+}
+
+.suggestion-top-hit-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.suggestion-clear-history {
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  font: inherit;
+}
+
+.suggestion-clear-history:hover {
+  background: var(--surface-hover);
+  color: var(--danger);
+}
+
+/* Typo card */
+#typo-container {
+  margin-top: 24px;
+  padding: 20px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  text-align: center;
+  animation: typo-in var(--duration-med) var(--ease);
+}
+
+@keyframes typo-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#typo-container.hidden {
+  display: none;
+}
+
+#typo-message {
+  margin-bottom: 14px;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+#typo-message strong {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+#typo-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.typo-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color var(--duration-short) var(--ease), background var(--duration-short) var(--ease);
+}
+
+.typo-btn:hover {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+}
+
+.typo-btn kbd {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+/* Snackbar */
+#snackbar-root {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.snackbar {
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  box-shadow: var(--shadow-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+  animation: snackbar-in var(--duration-med) var(--ease);
+  max-width: 480px;
+}
+
+.snackbar.leaving {
+  animation: snackbar-out var(--duration-med) var(--ease) forwards;
+}
+
+@keyframes snackbar-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes snackbar-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(8px); }
+}
+
+.snackbar-action {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ---- Quick command chips ---- */
+
+#chips-section {
+  margin-top: 28px;
+  transition: opacity var(--duration-med) var(--ease);
+}
+
+#chips-section.hidden {
+  opacity: 0;
+  pointer-events: none;
+  height: 0;
+  margin-top: 0;
+  overflow: hidden;
+}
+
+#chips-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform var(--duration-short) var(--ease), filter var(--duration-short) var(--ease);
+  line-height: 1;
+}
+
+.quick-chip:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+
+[data-mode="dark"] .quick-chip:hover {
+  filter: brightness(1.12);
+}
+
+/* Trailing link to the full command reference (settings.html#/commands). */
+a.quick-chip {
+  text-decoration: none;
+  background: var(--tint-neutral-fill);
+  color: var(--tint-neutral-fg);
+  font-family: var(--font);
+  font-weight: 500;
+}
+
+.quick-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.quick-chip-favicon {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.quick-chip-favicon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.quick-chip-favicon.monogram {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* ---- Onboarding hint ---- */
+
+#onboarding-hint {
+  margin-top: 28px;
+  padding: 14px 16px 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  animation: hint-in var(--duration-med) var(--ease);
+}
+
+#onboarding-hint.hidden {
+  display: none;
+}
+
+@keyframes hint-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#onboarding-hint-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#onboarding-hint-body p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+#onboarding-hint-body kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+#onboarding-hint-body a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+#onboarding-hint-body a:hover,
+#onboarding-hint-body a:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+#onboarding-hint-dismiss {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-placeholder);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+  transition: background var(--duration-short) var(--ease), color var(--duration-short) var(--ease);
+}
+
+#onboarding-hint-dismiss:hover,
+#onboarding-hint-dismiss:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+}
+
+@media (max-width: 560px) {
+  #app {
+    padding: 12px;
+  }
+
+  #search-container {
+    margin-top: 12vh;
+  }
+
+  #typo-actions {
+    flex-direction: column;
+  }
+
+  #top-bar {
+    padding: 10px 16px;
+  }
+}
+
+/* Keyboard shortcuts mean nothing on a touch screen. */
+@media (hover: none) and (pointer: coarse) {
+  .keyboard-only,
+  .typo-btn kbd {
+    display: none;
+  }
+}
+
+#noscript-note {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}

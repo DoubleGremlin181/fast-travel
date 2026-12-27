@@ -1,0 +1,239 @@
+/* Fast Travel — theme: design tokens + variant skins, shared by every page.
+ *
+ * Ported from the browser extension (fast-travel-app: extension/src/ui/tokens.css
+ * and variants.css) so the site and the extension look the same.
+ *
+ * Palette is the Chevron Brand Kit:
+ *   Night #0E1020 · Ink #1A1D2E · Paper #F5F2EC · Bone #ECE7DC ·
+ *   Flare/Denim #3E6098 · Fog #C8C3BA · Slate #4A4E63.
+ *
+ * Theming: js/core.js (applyAppearance) runs before first paint and always
+ * sets data-mode ("light" | "dark"), data-variant and data-shape on <html>, plus
+ * --custom-accent when one is chosen. Nothing here relies on
+ * prefers-color-scheme: the effective mode is resolved in JS. Without JS the
+ * :root fallback renders light.
+ */
+
+:root,
+[data-mode="light"] {
+  --bg: #f5f2ec;
+  --surface: #ece7dc;
+  --surface-2: #f0ebe3;
+  --surface-hover: #e3dcce;
+  --text: #1a1d2e;
+  --text-secondary: #4a4e63;
+  --text-placeholder: #8a8477;
+  --border: #d9d3c6;
+  --border-strong: #c8c3ba;
+  --primary: #3e6098;
+  --primary-hover: #2f4a7a;
+  --primary-contrast: #f5f2ec;
+  --danger: #c4432e;
+  --success: #3d7a4a;
+  --warning: #b07328;
+  --shadow-1: 0 1px 3px rgba(14, 16, 32, 0.08);
+  --shadow-2: 0 2px 8px rgba(14, 16, 32, 0.12);
+  --shadow-3: 0 8px 24px rgba(14, 16, 32, 0.16);
+  --radius-pill: 999px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 4px;
+  --font: "Helvetica Neue", Helvetica, Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
+  --duration-short: 150ms;
+  --duration-med: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Group tint pairs (fill / foreground). Pastel fills for light mode. */
+  --tint-blue-fill: #dce4f1;
+  --tint-blue-fg: #3e6098;
+  --tint-red-fill: #fdecea;
+  --tint-red-fg: #c5221f;
+  --tint-green-fill: #e8f5e9;
+  --tint-green-fg: #137333;
+  --tint-orange-fill: #fff3e0;
+  --tint-orange-fg: #b15e00;
+  --tint-amber-fill: #fff8e1;
+  --tint-amber-fg: #8f6000;
+  --tint-purple-fill: #f3e8fd;
+  --tint-purple-fg: #7627bb;
+  --tint-cyan-fill: #e0f7fa;
+  --tint-cyan-fg: #0891b2;
+  --tint-pink-fill: #fce4ec;
+  --tint-pink-fg: #be185d;
+  --tint-neutral-fill: #ece7dc;
+  --tint-neutral-fg: #4a4e63;
+
+  /* ---- Search-bar tokens, overridden per variant / shape further down. ---- */
+  --search-bar-bg: var(--surface);
+  --search-bar-fg: var(--text);
+  --search-bar-border: 1px solid transparent;
+  --search-shape-radius: var(--radius-pill);
+  /* Default to a zero shadow so variants that don't set this can still be
+   * composed with the focus-ring in :focus rules (`none` can't be in a list). */
+  --search-bar-shadow: 0 0 0 0 transparent;
+  --search-bar-backdrop-filter: none;
+  color-scheme: light;
+}
+
+[data-mode="dark"] {
+  --bg: #0e1020;
+  --surface: #1a1d2e;
+  --surface-2: #14162a;
+  --surface-hover: #242738;
+  --text: #f5f2ec;
+  --text-secondary: #b8b1a3;
+  --text-placeholder: #8a8477;
+  --border: #2a2d3e;
+  --border-strong: #3a3d4e;
+  --primary: #7a8fb5;
+  --primary-hover: #9bb0d0;
+  --primary-contrast: #0e1020;
+  --danger: #e58671;
+  --success: #81c995;
+  --warning: #fcad70;
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.48);
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.6);
+
+  /* Group tints: desaturated for dark backgrounds; foreground stays readable. */
+  --tint-blue-fill: #1f2a44;
+  --tint-blue-fg: #9bb0d0;
+  --tint-red-fill: #3a1d1c;
+  --tint-red-fg: #f28b82;
+  --tint-green-fill: #1a3024;
+  --tint-green-fg: #81c995;
+  --tint-orange-fill: #3b2a16;
+  --tint-orange-fg: #fcad70;
+  --tint-amber-fill: #3b3115;
+  --tint-amber-fg: #fdd663;
+  --tint-purple-fill: #2b1d3d;
+  --tint-purple-fg: #c8a2f5;
+  --tint-cyan-fill: #103238;
+  --tint-cyan-fg: #78d9e8;
+  --tint-pink-fill: #3a1c29;
+  --tint-pink-fg: #f48fb1;
+  --tint-neutral-fill: #1f222f;
+  --tint-neutral-fg: #b8b1a3;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-short: 0ms;
+    --duration-med: 0ms;
+  }
+}
+
+/* ---- Variant skins. Each block only overrides the search-bar tokens it
+ * needs to change; the page-background rules for the gradient / AMOLED
+ * variants target `html[data-variant] body`. ---- */
+
+/* MATERIAL — default, no overrides needed. */
+
+/* MATERIAL YOU — the extension generates a full Material 3 palette from the
+ * accent with material-color-utilities. That library is far too heavy for a
+ * page whose job is to load instantly, so the same idea is approximated here
+ * with color-mix(): an accent-tinted page and a tonal search bar. */
+[data-variant="material-you"] {
+    --primary: var(--custom-accent, #3E6098);
+}
+[data-variant="material-you"][data-mode="light"] {
+    --search-bar-bg: color-mix(in srgb, var(--custom-accent, #3E6098) 22%, white);
+    --search-bar-fg: color-mix(in srgb, var(--custom-accent, #3E6098) 45%, black);
+}
+[data-variant="material-you"][data-mode="dark"] {
+    --primary: color-mix(in srgb, var(--custom-accent, #7A8FB5) 55%, white);
+    --search-bar-bg: color-mix(in srgb, var(--custom-accent, #7A8FB5) 42%, black);
+    --search-bar-fg: color-mix(in srgb, var(--custom-accent, #7A8FB5) 22%, white);
+}
+html[data-variant="material-you"][data-mode="light"] body {
+    background: color-mix(in srgb, var(--custom-accent, #3E6098) 5%, #fdfcff);
+}
+html[data-variant="material-you"][data-mode="dark"] body {
+    background: color-mix(in srgb, var(--custom-accent, #7A8FB5) 7%, #121316);
+}
+
+/* MATERIAL YOU TINT */
+[data-variant="material-you-tint"][data-mode="light"] {
+    --search-bar-bg: color-mix(in srgb, var(--custom-accent, #3E6098) 20%, white);
+    --search-bar-fg: var(--custom-accent, #3E6098);
+}
+[data-variant="material-you-tint"][data-mode="dark"] {
+    --search-bar-bg: color-mix(in srgb, var(--custom-accent, #7A8FB5) 30%, black);
+    --search-bar-fg: #F5F2EC;
+}
+
+/* GLASS */
+[data-variant="glass"] {
+    --search-bar-backdrop-filter: blur(20px) saturate(1.2);
+}
+[data-variant="glass"][data-mode="light"] {
+    --search-bar-bg: rgba(255, 255, 255, 0.80);
+    --search-bar-border: 1px solid rgba(0, 0, 0, 0.18);
+    --search-bar-shadow: 0 2px 12px rgba(0, 0, 0, 0.10);
+}
+[data-variant="glass"][data-mode="dark"] {
+    --search-bar-bg: rgba(0, 0, 0, 0.60);
+    --search-bar-border: 1px solid rgba(255, 255, 255, 0.80);
+}
+
+/* GRADIENT BLUE */
+[data-variant="gradient-blue"] {
+    --search-bar-bg: linear-gradient(135deg, #7A8FB5, #3E6098);
+    --search-bar-fg: #F5F2EC;
+    --search-bar-border: 1px solid rgba(255, 255, 255, 0.30);
+    --search-bar-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+}
+html[data-variant="gradient-blue"],
+html[data-variant="gradient-blue"] body {
+    background: linear-gradient(135deg, #7A8FB5, #3E6098);
+}
+
+/* GRADIENT PURPLE */
+[data-variant="gradient-purple"] {
+    --search-bar-bg: linear-gradient(135deg, #E74FC9, #9333EA);
+    --search-bar-fg: #FFFFFF;
+    --search-bar-border: 1px solid rgba(255, 255, 255, 0.30);
+    --search-bar-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+}
+html[data-variant="gradient-purple"],
+html[data-variant="gradient-purple"] body {
+    background: linear-gradient(135deg, #E74FC9, #9333EA);
+}
+
+/* NEUMORPHISM — classic soft-UI "raised" effect. Neutral gray fills match
+ * Android (NeumorphFillLight #E0E0E0 / NeumorphFillDark #2A2A2A); the double
+ * outer shadow (dark bottom-right + light top-left) creates the extruded look. */
+[data-variant="neumorphism"][data-mode="light"] {
+    --search-bar-bg: #E0E0E0;
+    --search-bar-fg: #5F6368;
+    --search-bar-shadow: 14px 14px 28px rgba(174, 174, 192, 0.75), -14px -14px 28px #FFFFFF;
+}
+[data-variant="neumorphism"][data-mode="dark"] {
+    --search-bar-bg: #2A2A2A;
+    --search-bar-fg: #E0E0E0;
+    --search-bar-shadow: 14px 14px 28px rgba(0, 0, 0, 0.85), -14px -14px 28px rgba(255, 255, 255, 0.08);
+}
+
+/* AMOLED — overrides mode */
+[data-variant="amoled"] {
+    --search-bar-bg: #000000;
+    --search-bar-fg: #FFFFFF;
+    --search-bar-border: 1px solid #4A4A4A;
+}
+html[data-variant="amoled"] body { background: #000000; }
+
+/* TRANSPARENT */
+[data-variant="transparent"] {
+    --search-bar-bg: transparent;
+    --search-bar-border: 1.5px solid var(--primary);
+    --search-bar-fg: var(--primary);
+}
+
+/* Shape overrides */
+[data-shape="pill"]    { --search-shape-radius: var(--radius-pill); }
+[data-shape="soft"]    { --search-shape-radius: var(--radius-lg); }
+[data-shape="rounded"] { --search-shape-radius: var(--radius-md); }
+[data-shape="square"]  { --search-shape-radius: var(--radius-xs); }

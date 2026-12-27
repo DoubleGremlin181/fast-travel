@@ -1,709 +1,121 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-page="search">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Fast Travel is a Bunnylol-inspired, configurable command-based search engine replacement. Supercharge your search bar with custom commands and device-aware routing." />
     <title>Fast Travel</title>
-    <link
-      rel="search"
-      type="application/opensearchdescription+xml"
-      title="Fast Travel"
-      href="/opensearch.xml"
-    />
+    <!-- Critical path. A search from the address bar lands here as "?q=…" and
+         must be redirected before anything else happens, so this block comes
+         first: start downloading the config, then run the parser (js/core.js),
+         which redirects as soon as the config arrives. Nothing in here waits for
+         a stylesheet. After the first visit the service worker (sw.js) serves
+         all of it from cache. -->
+    <style>html{background:#f5f2ec}html[data-mode="dark"]{background:#0e1020}</style>
+    <script>
+      try {
+        if (!localStorage.getItem("fast-travel-config")) {
+          window.__ftConfig = fetch("config.json").then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          });
+          window.__ftConfig.catch(function () {});
+        }
+      } catch (e) {}
+    </script>
+    <script src="js/data.js"></script>
+    <script src="js/core.js"></script>
+
+    <meta name="description" content="Fast Travel turns your search bar into a command line for the web: short, configurable commands that jump straight to the sites and searches you use most." />
     <link rel="canonical" href="https://fast-travel.kavi.sh" />
     <meta property="og:site_name" content="fast-travel" />
-    <link
-      rel="icon"
-      href="https://raw.githubusercontent.com/DoubleGremlin181/fast-travel/refs/heads/main/favicon.ico"
-    />
-    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:title" content="Fast Travel" />
+    <meta property="og:description" content="Supercharge your search bar" />
+    <meta name="theme-color" content="#f5f2ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1020" media="(prefers-color-scheme: dark)" />
+    <link rel="search" type="application/opensearchdescription+xml" title="Fast Travel" href="opensearch.xml" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/search.css" />
+    <!-- High priority: a redirect waits a moment for these (see redirectSearch
+         in js/core.js), and browsers otherwise hold deferred scripts back until
+         the blocking ones above have arrived. -->
+    <script src="js/ui.js" defer fetchpriority="high"></script>
+    <script src="js/app.js" defer fetchpriority="high"></script>
   </head>
   <body>
-    <div class="container">
-      <header>
-        <div class="header-title">Fast Travel</div>
-        <div class="header-tagline">Supercharge your search bar</div>
-        <div class="search-bar">
+    <header id="top-bar">
+      <div id="wordmark">
+        <svg class="wordmark-chevron" viewBox="0 0 200 200" fill="none" aria-hidden="true"><g stroke-width="22" stroke-linecap="square" stroke-linejoin="miter"><polyline points="52,60 97,100 52,140" stroke="currentColor"/><polyline points="103,60 148,100 103,140" style="stroke: var(--primary)"/></g></svg>
+        <span>Fast Travel</span>
+      </div>
+      <a id="settings-link" href="settings.html" title="Settings" aria-label="Open settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </a>
+    </header>
+    <main id="app">
+      <section id="search-container">
+        <div id="search-wrapper">
+          <div id="leading-icon" aria-hidden="true">
+            <svg id="search-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
           <input
             type="text"
-            id="searchBar"
-            placeholder="Enter search query..."
-            autofocus
-            onkeydown="if(event.key==='Enter') submitSearch();"
+            id="search-input"
+            placeholder="Search or type a command…"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            aria-label="Search"
           />
-          <button onclick="submitSearch()">Search</button>
+          <div id="suggestions-dropdown" class="hidden" role="listbox"></div>
         </div>
-      </header>
-      <main id="mainContent">
-        <div class="spinner"></div>
-      </main>
-      <footer>
-        <a
-          href="https://github.com/DoubleGremlin181/fast-travel"
-          target="_blank"
-        >
-          <svg class="github-icon" viewBox="0 0 16 16">
-            <path
-              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-            />
-          </svg>
-          View Source on GitHub
-        </a>
-      </footer>
-    </div>
-    <script>
-      const isDebug =
-        new URLSearchParams(window.location.search).get("debug") === "true";
+        <div id="search-hint">Press <kbd>Enter</kbd> to search · Try <kbd>g</kbd>, <kbd>yt</kbd>, <kbd>gh</kbd>, <kbd>$AAPL</kbd><span class="keyboard-only"> · <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd> lucky</span></div>
+      </section>
 
-      function loggerHelper(...args) {
-        if (isDebug) {
-          console.log(...args);
-        }
-      }
+      <div id="typo-container" class="hidden" role="alert">
+        <p id="typo-message"></p>
+        <div id="typo-actions">
+          <button id="typo-accept" type="button" class="typo-btn">
+            <kbd>Y</kbd> Use suggestion
+          </button>
+          <button id="typo-search" type="button" class="typo-btn">
+            <kbd>Enter</kbd> Default search
+          </button>
+          <button id="typo-ignore" type="button" class="typo-btn">
+            <kbd>I</kbd> Ignore permanently
+          </button>
+        </div>
+      </div>
 
-      function getDeviceType() {
-        const ua = navigator.userAgent;
-        if (/Windows NT/i.test(ua)) return "Windows";
-        if (/Macintosh|Mac OS X/i.test(ua)) return "MacOS";
-        if (/Android/i.test(ua)) return "Android";
-        if (/Linux/i.test(ua)) return "Linux";
-        if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
-        return "Unknown";
-      }
+      <section id="chips-section" aria-label="Quick commands">
+        <div id="chips-content"></div>
+      </section>
 
-      // Config linter: checks for common issues in the config object.
-      function lintConfig(config) {
-        const errors = [];
-        const allowedDevices = [
-          "Windows",
-          "MacOS",
-          "Android",
-          "Linux",
-          "iOS",
-          "Unknown",
-        ];
+      <aside id="onboarding-hint" class="hidden" aria-label="Fast Travel tips">
+        <div id="onboarding-hint-body">
+          <p>
+            Type a command like <kbd>yt lofi beats</kbd> or <kbd>r/technology</kbd> to jump straight there.
+          </p>
+          <p>
+            Want Fast Travel in your address bar? <a href="settings.html#/search-engine">Make it your default search engine →</a>
+          </p>
+        </div>
+        <button id="onboarding-hint-dismiss" type="button" aria-label="Dismiss tip">×</button>
+      </aside>
 
-        if (!config.commands) {
-          errors.push("Missing 'commands' property in config.");
-          return errors;
-        }
-
-        for (const key in config.commands) {
-          // Skip section headers
-          if (key.startsWith("__")) continue;
-          const cmd = config.commands[key];
-          if (typeof cmd !== "object") {
-            errors.push(`Command '${key}' is not an object.`);
-            continue;
-          }
-          if (
-            !cmd.name ||
-            typeof cmd.name !== "string" ||
-            cmd.name.trim() === ""
-          ) {
-            errors.push(`Command '${key}' is missing a valid 'name' property.`);
-          }
-          if (
-            !cmd.type ||
-            (cmd.type.toLowerCase() !== "default" &&
-              cmd.type.toLowerCase() !== "prefix")
-          ) {
-            errors.push(
-              `Command '${key}' has an invalid or missing 'type' property.`
-            );
-          }
-          if (
-            !cmd.routes ||
-            !Array.isArray(cmd.routes) ||
-            cmd.routes.length === 0
-          ) {
-            errors.push(`Command '${key}' must have at least one route.`);
-            continue;
-          }
-
-          // Build a union of supported devices across all routes for this command.
-          let unionDevices = new Set();
-          cmd.routes.forEach((route, idx) => {
-            if (!route.supportedDevices) {
-              errors.push(
-                `Command '${key}', route index ${idx} is missing 'supportedDevices'.`
-              );
-            } else if (route.supportedDevices === "*") {
-              // If any route uses "*", it supports all devices.
-              unionDevices = new Set(allowedDevices);
-            } else if (Array.isArray(route.supportedDevices)) {
-              route.supportedDevices.forEach((device) => {
-                if (!allowedDevices.includes(device)) {
-                  errors.push(
-                    `Command '${key}', route index ${idx} has invalid device '${device}' in supportedDevices. Allowed devices: ${allowedDevices.join(
-                      ", "
-                    )}.`
-                  );
-                } else {
-                  unionDevices.add(device);
-                }
-              });
-            } else {
-              errors.push(
-                `Command '${key}', route index ${idx}: 'supportedDevices' should be "*" or an array of allowed devices.`
-              );
-            }
-
-            if (
-              !route.defaultUrl ||
-              typeof route.defaultUrl !== "string" ||
-              route.defaultUrl.trim() === ""
-            ) {
-              errors.push(
-                `Command '${key}', route index ${idx} is missing a valid 'defaultUrl'.`
-              );
-            }
-            if (
-              !route.fallbackUrl ||
-              typeof route.fallbackUrl !== "string" ||
-              route.fallbackUrl.trim() === ""
-            ) {
-              errors.push(
-                `Command '${key}', route index ${idx} is missing a valid 'fallbackUrl'.`
-              );
-            }
-            if ("customPatterns" in route) {
-              if (!Array.isArray(route.customPatterns)) {
-                errors.push(
-                  `Command '${key}', route index ${idx}: 'customPatterns' should be an array.`
-                );
-              } else {
-                route.customPatterns.forEach((patternObj, pIdx) => {
-                  if (
-                    !patternObj.pattern ||
-                    typeof patternObj.pattern !== "string" ||
-                    patternObj.pattern.trim() === ""
-                  ) {
-                    errors.push(
-                      `Command '${key}', route index ${idx}, customPatterns index ${pIdx} is missing a valid 'pattern'.`
-                    );
-                  }
-                  if (
-                    !patternObj.targetUrl ||
-                    typeof patternObj.targetUrl !== "string" ||
-                    patternObj.targetUrl.trim() === ""
-                  ) {
-                    errors.push(
-                      `Command '${key}', route index ${idx}, customPatterns index ${pIdx} is missing a valid 'targetUrl'.`
-                    );
-                  }
-                  const extractPlaceholders = (str) => {
-                    const matches = str.match(/{(\w+)}/g);
-                    return matches
-                      ? matches.map((s) => s.slice(1, -1)).sort()
-                      : [];
-                  };
-                  const patternPlaceholders = extractPlaceholders(
-                    patternObj.pattern
-                  );
-                  const targetPlaceholders = extractPlaceholders(
-                    patternObj.targetUrl
-                  );
-                  if (
-                    patternPlaceholders.length !== targetPlaceholders.length ||
-                    !patternPlaceholders.every(
-                      (value, index) => value === targetPlaceholders[index]
-                    )
-                  ) {
-                    errors.push(
-                      `Command '${key}', route index ${idx}, customPatterns index ${pIdx}: placeholders in 'pattern' (${patternPlaceholders.join(
-                        ", "
-                      )}) do not match those in 'targetUrl' (${targetPlaceholders.join(
-                        ", "
-                      )}).`
-                    );
-                  }
-                });
-              }
-            }
-          });
-
-          // After processing all routes for this command, check if the union covers all allowed devices.
-          const missingDevices = allowedDevices.filter(
-            (device) => !unionDevices.has(device)
-          );
-          if (missingDevices.length > 0) {
-            errors.push(
-              `Command '${key}' does not support all devices. Missing: ${missingDevices.join(
-                ", "
-              )}.`
-            );
-          }
-        }
-        return errors;
-      }
-
-      function parseQuery() {
-        return (
-          new URLSearchParams(window.location.search).get("q")?.trim() || ""
-        );
-      }
-
-      function findMatchingRoute(commandConfig, deviceType) {
-        let route = commandConfig.routes.find(
-          (r) =>
-            Array.isArray(r.supportedDevices) &&
-            r.supportedDevices.includes(deviceType)
-        );
-        return (
-          route ||
-          commandConfig.routes.find(
-            (r) =>
-              r.supportedDevices === "*" ||
-              (Array.isArray(r.supportedDevices) &&
-                r.supportedDevices.includes("Unknown"))
-          )
-        );
-      }
-
-      // Typo ignore list management using localStorage
-      function getIgnoredTypos() {
-        try {
-          const ignored = localStorage.getItem("typoIgnoreList");
-          return ignored ? JSON.parse(ignored) : [];
-        } catch (error) {
-          loggerHelper("Error reading typo ignore list:", error);
-          return [];
-        }
-      }
-
-      function addIgnoredTypo(word) {
-        try {
-          const ignored = getIgnoredTypos();
-          const lowerWord = word.toLowerCase();
-          if (!ignored.includes(lowerWord)) {
-            ignored.push(lowerWord);
-            localStorage.setItem("typoIgnoreList", JSON.stringify(ignored));
-            loggerHelper("Added to typo ignore list:", lowerWord);
-          }
-        } catch (error) {
-          loggerHelper("Error adding to typo ignore list:", error);
-        }
-      }
-
-      function removeIgnoredTypo(word) {
-        try {
-          const ignored = getIgnoredTypos();
-          const lowerWord = word.toLowerCase();
-          const filtered = ignored.filter((w) => w !== lowerWord);
-          localStorage.setItem("typoIgnoreList", JSON.stringify(filtered));
-          loggerHelper("Removed from typo ignore list:", lowerWord);
-        } catch (error) {
-          loggerHelper("Error removing from typo ignore list:", error);
-        }
-      }
-
-      function levenshtein(a, b) {
-        const matrix = [];
-        for (let i = 0; i <= b.length; i++) {
-          matrix[i] = [i];
-        }
-        for (let j = 0; j <= a.length; j++) {
-          matrix[0][j] = j;
-        }
-        for (let i = 1; i <= b.length; i++) {
-          for (let j = 1; j <= a.length; j++) {
-            if (b.charAt(i - 1) === a.charAt(j - 1)) {
-              matrix[i][j] = matrix[i - 1][j - 1];
-            } else {
-              matrix[i][j] = Math.min(
-                matrix[i - 1][j - 1] + 1, // substitution
-                matrix[i][j - 1] + 1, // insertion
-                matrix[i - 1][j] + 1 // deletion
-              );
-            }
-          }
-        }
-        return matrix[b.length][a.length];
-      }
-
-      function findClosestCommand(input) {
-        if (!window.config) return null;
-
-        // Check if this word is in the ignore list
-        const ignoredTypos = getIgnoredTypos();
-        if (ignoredTypos.includes(input.toLowerCase())) {
-          loggerHelper("Debug: Command in typo ignore list:", input);
-          return null;
-        }
-
-        let closest = null;
-        let minDistance = Infinity;
-        Object.keys(config.commands).forEach(function (cmd) {
-          // Skip section headers when finding closest command
-          if (cmd.startsWith("__")) return;
-          const distance = levenshtein(input, cmd);
-          if (distance < minDistance) {
-            minDistance = distance;
-            closest = cmd;
-          }
-        });
-        // For short commands (<=5 characters) use a threshold of 1, otherwise 2.
-        const threshold = input.length <= 5 ? 1 : 2;
-        return minDistance <= threshold ? closest : null;
-      }
-
-      // Collapse any open command details, then toggle the target.
-      function toggleCommandDetails(id) {
-        const details = document.querySelectorAll(".command-details");
-        details.forEach((elem) => {
-          if (elem.id !== id) {
-            elem.style.display = "none";
-            const arrow = elem.previousElementSibling.querySelector(".arrow");
-            if (arrow) arrow.textContent = "▾";
-          }
-        });
-        const target = document.getElementById(id);
-        const arrowElem = target.previousElementSibling.querySelector(".arrow");
-        if (target.style.display === "none" || target.style.display === "") {
-          target.style.display = "block";
-          arrowElem.textContent = "▴";
-        } else {
-          target.style.display = "none";
-          arrowElem.textContent = "▾";
-        }
-      }
-
-      function generateCommandList() {
-        let html = '<h2 class="commands-heading">Available Commands</h2>';
-        let sections = [];
-        let currentSection = null;
-
-        // Iterate over the commands in the order they are defined in config
-        Object.entries(config.commands).forEach(([key, data]) => {
-          if (key.startsWith("__section_")) {
-            // When a section header is encountered, push the previous section (if any) and start a new one
-            if (currentSection) {
-              sections.push(currentSection);
-            }
-            currentSection = { title: data, commands: [] };
-          } else {
-            // If no section is set yet, create a default one
-            if (!currentSection) {
-              currentSection = { title: "Other Commands", commands: [] };
-            }
-            const cmdId = "cmd-" + key;
-            let commandHtml = `<div class="command-item">
-          <div class="command-title" onclick="toggleCommandDetails('${cmdId}')">
-            <span>${key}${data.name ? " (" + data.name + ")" : ""}</span>
-            <span class="arrow">▾</span>
-          </div>
-          <div class="command-details" id="${cmdId}">
-            ${data.routes
-              .map(
-                (route) => `
-              <div class="route-details">
-                <p><strong>Default URL:</strong> ${route.defaultUrl}</p>
-                <p><strong>Devices:</strong> ${
-                  Array.isArray(route.supportedDevices)
-                    ? route.supportedDevices.join(", ")
-                    : "All"
-                }</p>
-                <p><strong>Patterns:</strong> ${
-                  route.customPatterns && route.customPatterns.length > 0
-                    ? route.customPatterns.map((p) => p.pattern).join(", ")
-                    : "None"
-                }</p>
-                <p><strong>Fallback URL:</strong> ${route.fallbackUrl}</p>
-              </div>
-            `
-              )
-              .join("")}
-          </div>
-        </div>`;
-            currentSection.commands.push(commandHtml);
-          }
-        });
-        if (currentSection) {
-          sections.push(currentSection);
-        }
-
-        // Build the final HTML with collapsible sections using <details> and <summary>
-        sections.forEach((section) => {
-          html += `<details class="section-details">
-        <summary class="section-header">${section.title}</summary>
-        <div class="section-commands">${section.commands.join("")}</div>
-      </details>`;
-        });
-
-        return html;
-      }
-
-      function showAvailableCommands() {
-        document.getElementById("mainContent").innerHTML =
-          generateCommandList();
-      }
-
-      function redirectHelper(url) {
-        loggerHelper("Debug: Delaying redirect to", url);
-        if (isDebug) {
-          setTimeout(() => (window.location.href = url), 3000);
-        } else {
-          window.location.href = url;
-        }
-      }
-
-      function processQuery() {
-        const query = parseQuery();
-        const deviceType = getDeviceType();
-
-        // Check for prefix type commands first.
-        for (const cmdKey in config.commands) {
-          const commandObj = config.commands[cmdKey];
-          if (commandObj.type && commandObj.type.toLowerCase() === "prefix") {
-            if (query.toLowerCase().startsWith(cmdKey.toLowerCase())) {
-              loggerHelper("Debug: Found matching prefix command:", cmdKey);
-              // Split the query to allow extra arguments after the first token.
-              let [firstToken, ...rest] = query.split(" ");
-              // Remove the prefix from the first token to get the term.
-              let term = firstToken.substring(cmdKey.length);
-              let args = rest.join(" ");
-              loggerHelper("Debug: Term:", term);
-              loggerHelper("Debug: Arguments:", args);
-              // Find the route for the current device.
-              const matchingRoute = findMatchingRoute(commandObj, deviceType);
-              loggerHelper(
-                "Debug: Matching route for prefix command:",
-                matchingRoute
-              );
-              let defaultUrl = "";
-              // If there are no extra arguments, use the route's defaultUrl.
-              // Otherwise, use the fallbackUrl (which might combine the term with extra args).
-              if (args.trim() === "") {
-                defaultUrl = matchingRoute.defaultUrl.replace(
-                  "{term}",
-                  encodeURIComponent(term)
-                );
-              } else {
-                defaultUrl = matchingRoute.fallbackUrl
-                  .replace("{term}", encodeURIComponent(term))
-                  .replace("{args}", encodeURIComponent(args));
-              }
-              loggerHelper(
-                "Debug: Generated URL for prefix command:",
-                defaultUrl
-              );
-              redirectHelper(defaultUrl);
-              return;
-            }
-          }
-        }
-
-        // Regular command processing below.
-        let [rawCommand, ...args] = query ? query.split(" ") : [];
-
-        loggerHelper("Debug: Device Type:", deviceType);
-        loggerHelper("Debug: Command:", rawCommand || "None");
-        loggerHelper("Debug: Arguments:", args);
-
-        if (!query) {
-          showAvailableCommands();
-          return;
-        }
-
-        const command = rawCommand.toLowerCase();
-
-        // If no valid command is found (or command is reserved), use typo logic.
-        if (!config.commands[command] || command.startsWith("__")) {
-          const suggested = findClosestCommand(command);
-          // If a typo suggestion is found, display the error message with options.
-          if (suggested) {
-            loggerHelper(
-              "Debug: No exact command match. Suggested:",
-              suggested
-            );
-            const mainContent = document.getElementById("mainContent");
-            mainContent.innerHTML = `
-              <div class="error-container">
-                <p class="error-message">Command "<strong>${rawCommand}</strong>" not recognized. Did you mean "<strong>${suggested}</strong>"?</p>
-                <div class="button-container">
-                  <button id="suggestedButton" class="error-btn">
-                    Use suggestion: ${suggested} <span class="shortcut-hint">(y)</span>
-                  </button>
-                  <button id="googleButton" class="error-btn">
-                    Search on Google <span class="shortcut-hint">(g)</span>
-                  </button>
-                  <button id="ignoreButton" class="error-btn">
-                    Permanently ignore typo <span class="shortcut-hint">(i)</span>
-                  </button>
-                </div>
-              </div>
-              ${generateCommandList()}
-            `;
-
-            document
-              .getElementById("googleButton")
-              .addEventListener("click", () => {
-                const googleCmd = config.commands["g"];
-                const url = googleCmd.routes[0].fallbackUrl.replace(
-                  "{args}",
-                  encodeURIComponent(query)
-                );
-                redirectHelper(url);
-              });
-
-            document
-              .getElementById("suggestedButton")
-              .addEventListener("click", () => {
-                const newQuery =
-                  suggested + (args.length ? " " + args.join(" ") : "");
-                const redirectUrl =
-                  window.location.origin +
-                  "?q=" +
-                  encodeURIComponent(newQuery) +
-                  (isDebug ? "&debug=true" : "");
-                redirectHelper(redirectUrl);
-              });
-
-            document
-              .getElementById("ignoreButton")
-              .addEventListener("click", () => {
-                addIgnoredTypo(command);
-                const googleCmd = config.commands["g"];
-                const url = googleCmd.routes[0].fallbackUrl.replace(
-                  "{args}",
-                  encodeURIComponent(query)
-                );
-                redirectHelper(url);
-              });
-
-            document.addEventListener("keydown", function handler(event) {
-              if (event.key.toLowerCase() === "g") {
-                const googleCmd = config.commands["g"];
-                const url = googleCmd.routes[0].fallbackUrl.replace(
-                  "{args}",
-                  encodeURIComponent(query)
-                );
-                document.removeEventListener("keydown", handler);
-                redirectHelper(url);
-              }
-              if (event.key.toLowerCase() === "y") {
-                const newQuery =
-                  suggested + (args.length ? " " + args.join(" ") : "");
-                const redirectUrl =
-                  window.location.origin +
-                  "?q=" +
-                  encodeURIComponent(newQuery) +
-                  (isDebug ? "&debug=true" : "");
-                document.removeEventListener("keydown", handler);
-                redirectHelper(redirectUrl);
-              }
-              if (event.key.toLowerCase() === "i") {
-                addIgnoredTypo(command);
-                const googleCmd = config.commands["g"];
-                const url = googleCmd.routes[0].fallbackUrl.replace(
-                  "{args}",
-                  encodeURIComponent(query)
-                );
-                document.removeEventListener("keydown", handler);
-                redirectHelper(url);
-              }
-            });
-            return;
-          } else {
-            loggerHelper(
-              "Debug: No exact command match. No suggestion found.",
-              suggested
-            );
-            const googleCmd = config.commands["g"];
-            const url = googleCmd.routes[0].fallbackUrl.replace(
-              "{args}",
-              encodeURIComponent(query)
-            );
-            redirectHelper(url);
-            return;
-          }
-        }
-
-        // A valid command is found.
-        const commandConfig = config.commands[command];
-        const matchingRoute = findMatchingRoute(commandConfig, deviceType);
-        loggerHelper("Debug: Matching route for command:", matchingRoute);
-
-        // If no route is valid for this device, fallback to Google search.
-        if (!matchingRoute) {
-          const googleCmd = config.commands["g"];
-          const url = googleCmd.routes[0].fallbackUrl.replace(
-            "{args}",
-            encodeURIComponent(query)
-          );
-          redirectHelper(url);
-          return;
-        }
-
-        let targetUrl = matchingRoute.defaultUrl;
-        if (args.length) {
-          const joinedArgs = args.join(" ");
-          loggerHelper("Debug: Joined arguments:", joinedArgs);
-          for (const {
-            pattern,
-            targetUrl: targetPatternUrl,
-          } of matchingRoute.customPatterns || []) {
-            const regex = new RegExp(
-              `^${pattern.replace(/{(\w+)}/g, "(?<$1>[^/]+)")}$`,
-              "i"
-            );
-            const match = joinedArgs.match(regex);
-            if (match) {
-              targetUrl = targetPatternUrl.replace(
-                /{(\w+)}/g,
-                (_, key) => match.groups[key] || ""
-              );
-              loggerHelper(
-                `Debug: Matched pattern "${pattern}". Generated URL:`,
-                targetUrl
-              );
-              break;
-            }
-          }
-          if (!targetUrl || targetUrl === matchingRoute.defaultUrl) {
-            targetUrl = matchingRoute.fallbackUrl.replace(
-              "{args}",
-              encodeURIComponent(joinedArgs)
-            );
-          }
-        }
-        redirectHelper(targetUrl);
-      }
-
-      function submitSearch() {
-        const query = document.getElementById("searchBar").value.trim();
-        if (query) {
-          const redirectUrl = `${window.location.origin}?q=${encodeURIComponent(
-            query
-          )}${isDebug ? "&debug=true" : ""}`;
-          redirectHelper(redirectUrl);
-        }
-      }
-
-      async function loadConfig() {
-        try {
-          const response = await fetch("config.json");
-          window.config = await response.json();
-          loggerHelper("Debug: Config loaded successfully", window.config);
-          // Run the config linter if debug is enabled
-          if (isDebug) {
-            const lintErrors = lintConfig(window.config);
-            if (lintErrors.length > 0) {
-              loggerHelper("Config Linter Errors:", lintErrors);
-            } else {
-              loggerHelper("Config Linter: No issues found.");
-            }
-          }
-          processQuery();
-        } catch (error) {
-          console.error("Error loading config:", error);
-        }
-      }
-
-      window.addEventListener("load", loadConfig);
-    </script>
+      <noscript>
+        <p id="noscript-note">Fast Travel resolves commands in your browser, so it needs JavaScript.</p>
+      </noscript>
+    </main>
+    <div id="snackbar-root" aria-live="polite" aria-atomic="true"></div>
     <script type="application/ld+json">
       {
         "@context": "http://schema.org",
@@ -711,13 +123,7 @@
         "@id": "https://fast-travel.kavi.sh/#WebSite",
         "name": "Fast Travel",
         "description": "A Bunnylol-inspired, configurable command-based search engine replacement hosted with GitHub Pages",
-        "alternateName": [
-          "fast-travel",
-          "fast travel",
-          "fast-travel search",
-          "bunnylol",
-          "bunny"
-        ],
+        "alternateName": ["fast-travel", "fast travel", "fast-travel search", "bunnylol", "bunny"],
         "url": "https://fast-travel.kavi.sh/"
       }
     </script>

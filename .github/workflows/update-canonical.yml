@@ -1,4 +1,10 @@
-# .github/workflows/update-canonical.yml
+# Keeps the site's own address up to date: the canonical link and JSON-LD in
+# index.html, and the search/suggestion/icon URLs in opensearch.xml (which is
+# what "Add search engine" in Firefox reads).
+#
+# The address is the custom domain in CNAME or, without one, the repository's
+# default GitHub Pages address (<owner>.github.io/<repo>). Runs when CNAME
+# changes; run it by hand once after forking if you don't use a custom domain.
 name: Update Canonical URL from CNAME
 
 on:
@@ -7,38 +13,51 @@ on:
       - "CNAME"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   update-canonical:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: Read new domain from CNAME file
-        id: get_new_domain
-        run: echo "new_domain=$(cat CNAME)" >> $GITHUB_ENV
-
-      - name: Extract old domain from index.html
-        id: get_old_domain
+      - name: Replace the old address with the current one
         run: |
-          old_domain=$(grep -oP -m 1 'href="https://\K[^"]+' index.html)
-          echo "old_domain=$old_domain" >> $GITHUB_ENV
-          echo "Old domain found: $old_domain"
+          # The domain is the first non-blank line of CNAME, if there is one.
+          new_address=""
+          if [ -f CNAME ]; then
+            new_address=$(grep -m 1 '[^[:space:]]' CNAME | tr -d '[:space:]' || true)
+          fi
+          if [ -z "$new_address" ]; then
+            owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+            repo=${GITHUB_REPOSITORY#*/}
+            repo_lower=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
+            if [ "$repo_lower" = "${owner}.github.io" ]; then new_address="$repo_lower"; else new_address="${owner}.github.io/${repo}"; fi
+          fi
+          old_address=$(grep -oP -m 1 'rel="canonical" href="https://\K[^"]+' index.html | sed 's|/$||')
 
-      - name: Update canonical URL in index.html
-        run: |
-          echo "Replacing ${old_domain} with ${new_domain} in index.html"
-          sed -i "s|${old_domain}|${new_domain}|g" index.html
+          # Both values end up inside a sed expression: accept nothing but a
+          # plain host name with an optional single path segment.
+          valid='^[A-Za-z0-9.-]+(/[A-Za-z0-9._-]+)?$'
+          if ! [[ "$new_address" =~ $valid ]]; then
+            echo "::error::Not a usable site address: '${new_address}'"
+            exit 1
+          fi
+          if ! [[ "$old_address" =~ $valid ]]; then
+            echo "::error::Could not read the current address from the canonical link in index.html"
+            exit 1
+          fi
 
-      - name: Update canonical URL in opensearch.xml
-        run: |
-          echo "Replacing ${old_domain} with ${new_domain} in opensearch.xml"
-          sed -i "s|${old_domain}|${new_domain}|g" opensearch.xml
+          echo "Replacing ${old_address} with ${new_address}"
+          old_pattern=${old_address//./\\.}
+          sed -i "s|${old_pattern}|${new_address}|g" index.html opensearch.xml
 
       - name: Commit and push changes
         run: |
-          git config --global user.email "action@github.com"
-          git config --global user.name "GitHub Action"
-          git add .
-          git commit -m "Update canonical URL based on new CNAME" || echo "No changes to commit"
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          git add index.html opensearch.xml
+          git commit -m "Update the site address in index.html and opensearch.xml" || echo "No changes to commit"
           git push
