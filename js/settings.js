@@ -368,10 +368,7 @@
 
   /** Make `next` the active config. source: "remote" | "local". */
   function adoptConfig(next, source, url) {
-    if (!FT.saveCustomConfig(source, next, url)) {
-      snackbar("Couldn't save the config: this browser's storage is full or blocked.");
-      return false;
-    }
+    if (!FT.saveCustomConfig(source, next, url)) return false;
     config = FT.config = next;
     return true;
   }
@@ -461,9 +458,10 @@
       FT.fetchConfig(url, { cache: "no-cache", credentials: "omit" }).then(
         function (fresh) {
           if (adoptConfig(fresh, "remote", url)) rerender("Config loaded from URL");
+          else report(urlStatus, new Error("this browser's storage is full or blocked"));
         },
         function (error) {
-          report(urlStatus, error instanceof TypeError ? new Error("Couldn't fetch that URL. The host must allow cross-origin requests.") : error);
+          report(urlStatus, error.network ? new Error("Couldn't fetch that URL. The host must allow cross-origin requests.") : error);
         },
       );
     };
@@ -500,6 +498,7 @@
         .then(
           function (parsed) {
             if (adoptConfig(parsed, "local")) rerender("Config imported");
+            else report(fileStatus, new Error("this browser's storage is full or blocked"));
           },
           function (error) {
             report(fileStatus, error);
@@ -554,6 +553,7 @@
             try {
               var parsed = parseConfigText(editor.value);
               if (adoptConfig(parsed, "local")) rerender("Config saved");
+              else report(editStatus, new Error("this browser's storage is full or blocked"));
             } catch (error) {
               report(editStatus, error);
             }
@@ -986,7 +986,32 @@
       );
       return;
     }
-    ROUTES[hash]();
+    try {
+      ROUTES[hash]();
+    } catch (error) {
+      // A screen that cannot render must not take the way out with it.
+      console.error("[fast-travel]", error);
+      main.replaceChildren(
+        screenHeader("Something went wrong"),
+        card(
+          null,
+          cardBody(
+            el("div", { class: "status error" }, "This screen could not be shown, most likely because of damaged saved data."),
+            el(
+              "div",
+              { class: "btn-row" },
+              button("Reset all Fast Travel data in this browser", "danger", function () {
+                if (!confirm("Remove your Fast Travel settings, history, ignore lists and saved config from this browser?")) return;
+                Object.keys(FT.KEYS).forEach(function (name) {
+                  FT.remove(FT.KEYS[name]);
+                });
+                location.reload();
+              }),
+            ),
+          ),
+        ),
+      );
+    }
     window.scrollTo(0, 0);
   }
 

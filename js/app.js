@@ -54,12 +54,18 @@
   }
 
   function parse(query, extraIgnores) {
-    return FT.parseCommand({
-      rawQuery: query,
-      device: device,
-      config: config,
-      ignoreList: FT.currentIgnoreList().concat(extraIgnores || []),
-    });
+    return FT.resolveQuery(config, device, query, FT.currentIgnoreList().concat(extraIgnores || []));
+  }
+
+  /** Go to a resolved URL; says so instead when a web page cannot open it. */
+  function go(url) {
+    if (/^file:/i.test(url || "")) {
+      ui.showSnackbar("Browsers don't let a web page open local files. This command works in the Fast Travel extension.");
+      return false;
+    }
+    if (FT.navigate(url)) return true;
+    ui.showSnackbar("That doesn't lead anywhere a browser can open.");
+    return false;
   }
 
   function firstToken(query) {
@@ -70,10 +76,11 @@
 
   function init(state) {
     if (state.redirecting && !FT.debug) {
-      // On its way to the destination. If the page is somehow still here in a
-      // moment (the link opened an app instead, say), show it after all.
+      // On its way to the destination (js/core.js, redirectSearch). This script
+      // only gets to run for a redirected search when the page finished loading
+      // first; if the page is then still here in a moment (the link opened an
+      // app, or was a download), show it after all.
       setTimeout(function () {
-        delete document.documentElement.dataset.pending;
         ready(state);
       }, 2000);
       return;
@@ -83,24 +90,47 @@
 
   function ready(state) {
     config = state.config;
-    if (state.query !== null) {
-      // Drop "?q=" so a reload doesn't re-run the search.
-      history.replaceState(null, "", location.pathname + (FT.debug ? "?debug=true" : ""));
-      searchInput.value = state.query;
-    }
-    if (config) {
-      updateLeadingIcon(searchInput.value);
-      renderQuickChips();
-      updateChipsVisibility();
-      if (state.typo) showTypoSuggestion(state.typo);
-      if (state.handoff) openWhenLoaded(state.handoff);
-      setupOnboardingHint();
-    } else {
-      ui.showSnackbar({
-        message: "Couldn't load the command config. Check your connection and reload.",
-        durationMs: 10000,
-      });
-    }
+    // Each step on its own: one failing must not leave the page hidden or dead.
+    var steps = [
+      function () {
+        var query = state.query !== null ? state.query : FT.takeRestoredQuery();
+        if (state.query !== null) {
+          // Drop "?q=" so a reload doesn't re-run the search.
+          history.replaceState(null, "", location.pathname + (FT.debug ? "?debug=true" : ""));
+        }
+        if (query) searchInput.value = query;
+      },
+      function () {
+        if (config) return;
+        ui.showSnackbar({
+          message: "Couldn't load the command config. Check your connection and reload.",
+          durationMs: 10000,
+        });
+      },
+      function () {
+        if (config) updateLeadingIcon(searchInput.value);
+      },
+      function () {
+        if (config) renderQuickChips();
+        updateChipsVisibility();
+      },
+      function () {
+        if (!config) return;
+        if (state.typo) showTypoSuggestion(state.typo);
+        if (state.handoff) openWhenLoaded(state.handoff);
+      },
+      function () {
+        if (config) setupOnboardingHint();
+      },
+    ];
+    steps.forEach(function (step) {
+      try {
+        step();
+      } catch (error) {
+        console.error("[fast-travel]", error);
+      }
+    });
+    delete document.documentElement.dataset.pending;
     // The page is interactive from here on (tests wait for this).
     document.documentElement.dataset.ftReady = "1";
   }
@@ -110,7 +140,7 @@
   function openWhenLoaded(url) {
     var open = function () {
       setTimeout(function () {
-        FT.navigate(url);
+        go(url);
       }, 0);
     };
     if (document.readyState === "complete") open();
@@ -219,9 +249,7 @@
     if (!config || !query) return;
     var result = parse(query);
     if (result.type === "typo") return showTypoSuggestion(result);
-    if (!FT.ALLOWED_URL_RE.test(result.url)) return;
-    FT.addHistory(query, result.commandId);
-    FT.navigate(result.url);
+    if (go(result.url)) FT.addHistory(query, result.commandId);
   }
 
   /** Ctrl/Cmd+Enter: first result via the config's defaultLuckyUrl, when it
@@ -230,7 +258,7 @@
     var query = searchInput.value.trim();
     if (!config || !query) return;
     var lucky = FT.buildLuckyUrl(config, query);
-    if (!lucky || !/^https?:/i.test(lucky.url)) return handleSearch();
+    if (!lucky || !/^https?:/i.test(lucky.url) || !FT.isNavigable(lucky.url)) return handleSearch();
     FT.addHistory(query, lucky.commandId);
     FT.navigate(lucky.url);
   }
@@ -260,9 +288,8 @@
     var typo = currentTypo;
     // The suggestion was right: one less reason to auto-ignore this word.
     FT.decrementCandidate(firstToken(typo.originalQuery));
-    FT.addHistory(typo.originalQuery, typo.suggestedCommand.id);
     hideTypo();
-    FT.navigate(typo.correctedUrl);
+    if (go(typo.correctedUrl)) FT.addHistory(typo.originalQuery, typo.suggestedCommand.id);
   }
 
   /** Decline the suggestion: search the query as typed on the default command. */
@@ -272,9 +299,9 @@
     var trigger = firstToken(query);
     // Counts towards auto-ignoring this word (Settings → Ignore list).
     FT.incrementCandidate(trigger);
-    FT.addHistory(query, null);
     var fallback = parse(query, [trigger]);
-    if (fallback.type === "redirect") FT.navigate(fallback.url);
+    hideTypo();
+    if (fallback.type === "redirect" && go(fallback.url)) FT.addHistory(query, null);
   }
 
   function ignoreTypo() {
@@ -318,11 +345,12 @@
   // default suggestions API.
 
   var SUGGESTION_TIMEOUT_MS = 1500;
-  var JSONP_HOSTS = ["suggestqueries.google.com"];
+  var JSONP_HOST = "suggestqueries.google.com";
   var BLOCKED_KEY = "fast-travel-suggest-blocked";
   var BLOCKED_RETRY_MS = 86400000;
   // origin -> when a CORS request to it was last refused.
-  var blockedOrigins = FT.read(BLOCKED_KEY, {}) || {};
+  var blockedOrigins = FT.read(BLOCKED_KEY, null);
+  if (!blockedOrigins || typeof blockedOrigins !== "object" || Array.isArray(blockedOrigins)) blockedOrigins = {};
   var jsonpSeq = 0;
 
   /** Rejects with { blocked: true } when the browser refused the response. */
@@ -410,7 +438,10 @@
     if (Date.now() - (blockedOrigins[url.origin] || 0) < BLOCKED_RETRY_MS) return Promise.resolve(null);
     // MediaWiki (Wikipedia) only sends CORS headers when asked to.
     if (/\/api\.php$/.test(url.pathname) && !url.searchParams.has("origin")) url.searchParams.set("origin", "*");
-    var request = JSONP_HOSTS.includes(url.hostname) ? viaJsonp(url) : viaCors(url.href);
+    // JSONP only for exactly Google's endpoint, over https on the default port.
+    var jsonp = url.protocol === "https:" && url.host === JSONP_HOST && url.pathname === "/complete/search";
+    if (url.hostname === JSONP_HOST && !jsonp) return Promise.resolve(null);
+    var request = jsonp ? viaJsonp(url) : viaCors(url.href);
     return request.then(suggestionTexts, function (error) {
       if (!error || !error.blocked) return [];
       blockedOrigins[url.origin] = Date.now();
@@ -862,7 +893,10 @@
   searchInput.addEventListener("keydown", function (e) {
     var count = rowNodes().length;
     var open = count > 0 && !dropdown.classList.contains("hidden");
-    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open) {
+    if (e.key === "ArrowDown" && !open && !searchInput.value.trim()) {
+      e.preventDefault();
+      showHistory();
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open) {
       e.preventDefault();
       var dir = e.key === "ArrowDown" ? 1 : -1;
       var sectionJump = IS_MAC ? e.metaKey || e.ctrlKey : e.ctrlKey;
@@ -908,6 +942,12 @@
     if (!searchInput.value.trim()) showHistory();
   });
 
+  // The bar is focused from the moment the page loads, so there is no focus
+  // event to open recent searches on: a click on the empty bar does it too.
+  searchInput.addEventListener("click", function () {
+    if (!searchInput.value.trim() && dropdown.classList.contains("hidden")) showHistory();
+  });
+
   searchInput.addEventListener("blur", function () {
     applyTailVisible(searchInput);
   });
@@ -943,7 +983,10 @@
   // Coming back with the back button restores this page as it was left; the
   // chips should reflect the search that was just made.
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted && config) renderQuickChips();
+    if (!e.persisted) return;
+    delete document.documentElement.dataset.pending;
+    if (currentTypo) hideTypo();
+    if (config) renderQuickChips();
   });
 
   // Grab focus before the config arrives, not after.

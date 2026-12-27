@@ -45,7 +45,7 @@
 
   /** Apply an ordered list of normalize transforms to the args string. */
   function normalizeArgs(argsStr, steps) {
-    if (!steps || steps.length === 0) return argsStr;
+    if (!Array.isArray(steps) || steps.length === 0) return argsStr;
     var out = argsStr;
     steps.forEach(function (step) {
       if (step === "trim") out = out.trim();
@@ -112,6 +112,7 @@
   }
 
   var PLACEHOLDER_SRC = "\\{(\\w+)(?::(\\d+)(?:-(\\d+))?)?\\}";
+  var MAX_PLACEHOLDERS = 6;
 
   function escapeRegex(literal) {
     return literal.replace(/[[\\^$.|?*+(){}]/g, "\\$&");
@@ -171,7 +172,7 @@
     if (COMMON_WORDS.has(lower)) return null;
     if (
       ignoreList.some(function (ignored) {
-        return ignored.toLowerCase() === lower;
+        return String(ignored).toLowerCase() === lower;
       })
     ) {
       return null;
@@ -361,6 +362,32 @@
     return makeDefaultSearch(config, triggerMap, device, query);
   }
 
+  /** Can a page send the browser to this URL? An allowed scheme, and for
+   * http(s) something the browser can actually parse — "localhost:99999" reads
+   * like an address to the parser but is not one (the port is out of range). */
+  function isNavigable(url) {
+    if (typeof url !== "string" || !ALLOWED_URL_RE.test(url)) return false;
+    if (!/^https?:/i.test(url)) return true;
+    try {
+      new URL(url);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * parseCommand, plus the guarantee that a redirect can be followed: one whose
+   * URL the browser would refuse becomes a search for the text on the default
+   * command, and { type: "none" } if even that is unusable.
+   */
+  function resolveQuery(config, device, query, ignoreList) {
+    var result = parseCommand({ rawQuery: query, device: device, config: config, ignoreList: ignoreList });
+    if (result.type !== "redirect" || isNavigable(result.url)) return result;
+    var fallback = makeDefaultSearch(config, buildTriggerMap(config), device, query.trim());
+    return isNavigable(fallback.url) ? fallback : { type: "none", url: null, commandId: null, matchType: null };
+  }
+
   /** Ctrl/Cmd+Enter target: defaultLuckyUrl with {query} filled in, or null. */
   function buildLuckyUrl(config, query) {
     var trimmed = query.trim();
@@ -415,11 +442,11 @@
   function effectiveIgnoreList(permanent, local, candidates, threshold) {
     var out = new Set();
     permanent.concat(local).forEach(function (t) {
-      out.add(t.toLowerCase());
+      if (typeof t === "string") out.add(t.toLowerCase());
     });
     Object.keys(candidates).forEach(function (trigger) {
       var c = candidates[trigger];
-      if (!c.doNotIgnore && c.count >= threshold) out.add(trigger.toLowerCase());
+      if (c && !c.doNotIgnore && c.count >= threshold) out.add(trigger.toLowerCase());
     });
     return Array.from(out);
   }
@@ -514,7 +541,11 @@
   function normalizeConfig(raw) {
     if (!raw || typeof raw !== "object") throw new Error("Config is not a JSON object");
     if (raw.version === undefined && raw.commands && typeof raw.commands === "object") {
-      return migrateV1Config(raw);
+      try {
+        return migrateV1Config(raw);
+      } catch (e) {
+        throw new Error("This looks like a Fast Travel v1 config, but it could not be converted");
+      }
     }
     if (raw.version !== 2) throw new Error('Unsupported config version "' + raw.version + '" (expected 2)');
     if (!Array.isArray(raw.groups)) throw new Error("Config has no groups");
@@ -537,14 +568,26 @@
     var isStr = function (v) {
       return typeof v === "string" && v.trim() !== "";
     };
+    // A URL template the browser can parse once its {placeholders} are filled.
+    var parses = function (v) {
+      return !/^https?:/i.test(v) || isNavigable(v.replace(new RegExp(PLACEHOLDER_SRC, "g"), "x"));
+    };
     var templated = function (v) {
-      return typeof v === "string" && /^https?:\/\/.*\{query\}/.test(v);
+      return typeof v === "string" && /^https?:\/\/.*\{query\}/.test(v) && parses(v);
+    };
+    var isUrl = function (v) {
+      return isStr(v) && ALLOWED_URL_RE.test(v) && parses(v);
+    };
+    var isIcon = function (v) {
+      return typeof v === "string" && /^https?:\/\//i.test(v) && parses(v);
     };
     if (!config || typeof config !== "object") return ["Config is not a JSON object"];
     if (config.version !== 2) errors.push("version must be 2");
     if (!isStr(config.defaultCommand)) errors.push("defaultCommand is missing");
     if (!Array.isArray(config.groups) || config.groups.length === 0) return errors.concat("groups must be a non-empty array");
-    if (config.ignoreList !== undefined && !Array.isArray(config.ignoreList)) errors.push("ignoreList must be an array");
+    if (config.ignoreList !== undefined && !(Array.isArray(config.ignoreList) && config.ignoreList.every(isStr))) {
+      errors.push("ignoreList must be an array of words");
+    }
     ["defaultSuggestionsApi", "defaultLuckyUrl"].forEach(function (key) {
       if (config[key] !== undefined && !templated(config[key])) {
         errors.push(key + " must be an http(s) URL containing {query}");
@@ -554,7 +597,7 @@
     var seenTriggers = new Map();
     var seenIds = new Set();
     config.groups.forEach(function (group, gi) {
-      if (!group || !isStr(group.id) || !isStr(group.name)) {
+      if (!group || typeof group !== "object" || !isStr(group.id) || !isStr(group.name)) {
         errors.push("groups[" + gi + "] needs an id and a name");
         return;
       }
@@ -585,17 +628,20 @@
         if (cmd.suggestionsApi !== undefined && !templated(cmd.suggestionsApi)) {
           errors.push(where + ": suggestionsApi must be an http(s) URL containing {query}");
         }
-        (Array.isArray(cmd.normalize) ? cmd.normalize : cmd.normalize === undefined ? [] : [cmd.normalize]).forEach(
-          function (step) {
+        if (cmd.normalize !== undefined && !Array.isArray(cmd.normalize)) {
+          errors.push(where + ": normalize must be a list of steps");
+        } else {
+          (cmd.normalize || []).forEach(function (step) {
             if (!NORMALIZE_STEPS.includes(step)) errors.push(where + ': unknown normalize step "' + step + '"');
-          },
-        );
+          });
+        }
+        if (cmd.iconUrl !== undefined && !isIcon(cmd.iconUrl)) errors.push(where + ": iconUrl must be an http(s) URL");
         if (cmd.iconOverrides !== undefined && !Array.isArray(cmd.iconOverrides)) {
           errors.push(where + ": iconOverrides must be an array");
         } else {
           (cmd.iconOverrides || []).forEach(function (o) {
-            if (!o || !Array.isArray(o.devices) || !isStr(o.iconUrl)) {
-              errors.push(where + ": each icon override needs devices and an iconUrl");
+            if (!o || !Array.isArray(o.devices) || !isIcon(o.iconUrl)) {
+              errors.push(where + ": each icon override needs devices and an http(s) iconUrl");
             }
           });
         }
@@ -613,18 +659,23 @@
                 return DEVICES.includes(d);
               }));
           if (!devicesOk) errors.push(at + ': devices must be "*" or a list of ' + DEVICES.join(", "));
-          if (!isStr(route.defaultUrl) || !ALLOWED_URL_RE.test(route.defaultUrl)) {
-            errors.push(at + ": defaultUrl must be an http(s), mailto, tel or file URL");
-          }
-          if (route.searchUrl !== undefined && (!isStr(route.searchUrl) || !ALLOWED_URL_RE.test(route.searchUrl))) {
-            errors.push(at + ": searchUrl must be an http(s), mailto, tel or file URL");
+          if (!isUrl(route.defaultUrl)) errors.push(at + ": defaultUrl must be a valid http(s), mailto, tel or file URL");
+          if (route.searchUrl !== undefined && !isUrl(route.searchUrl)) {
+            errors.push(at + ": searchUrl must be a valid http(s), mailto, tel or file URL");
           }
           if (route.patterns !== undefined && !Array.isArray(route.patterns)) {
             return errors.push(at + ": patterns must be an array");
           }
           (route.patterns || []).forEach(function (p) {
             if (!p || !isStr(p.match) || !isStr(p.url)) return errors.push(at + ": each pattern needs match and url");
-            if (!ALLOWED_URL_RE.test(p.url)) errors.push(at + ': pattern url "' + p.url + '" has a scheme that is not allowed');
+            if (!isUrl(p.url)) errors.push(at + ': pattern url "' + p.url + '" is not a valid URL with an allowed scheme');
+            // Each {placeholder} is an open-ended match, so many of them, or two
+            // with nothing between, make matching a long query explode.
+            if ((p.match.match(new RegExp(PLACEHOLDER_SRC, "g")) || []).length > MAX_PLACEHOLDERS || /\}\{/.test(p.match)) {
+              errors.push(
+                at + ': pattern "' + p.match + '" needs text between its placeholders, and at most ' + MAX_PLACEHOLDERS + " of them",
+              );
+            }
             var inMatch = placeholdersOf(p.match);
             placeholdersOf(p.url).forEach(function (name) {
               if (!inMatch.has(name)) {
@@ -699,7 +750,10 @@
 
   function getHistory() {
     var list = read(KEYS.history, []);
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (h) {
+      return h && typeof h.query === "string" && typeof h.timestamp === "number";
+    });
   }
 
   function addHistory(query, commandId) {
@@ -760,7 +814,13 @@
 
   function loadCandidates() {
     var store = read(KEYS.autoIgnore, {});
-    return store && typeof store === "object" && !Array.isArray(store) ? store : {};
+    var out = {};
+    if (!store || typeof store !== "object" || Array.isArray(store)) return out;
+    Object.keys(store).forEach(function (trigger) {
+      var c = store[trigger];
+      if (c && typeof c.count === "number") out[trigger] = { count: c.count, doNotIgnore: c.doNotIgnore === true };
+    });
+    return out;
   }
 
   function updateCandidate(trigger, update) {
@@ -814,10 +874,12 @@
     return effectiveIgnoreList([], loadLocalIgnores(), loadCandidates(), getAutoIgnoreThreshold());
   }
 
-  var SUGGESTIONS_DEFAULTS = { engineSuggestions: true, blendFtHistory: true };
-
   function getSuggestionsPrefs() {
-    return Object.assign({}, SUGGESTIONS_DEFAULTS, read(KEYS.suggestionsPrefs, null));
+    var stored = read(KEYS.suggestionsPrefs, null) || {};
+    return {
+      engineSuggestions: stored.engineSuggestions !== false,
+      blendFtHistory: stored.blendFtHistory !== false,
+    };
   }
 
   function setSuggestionsPrefs(partial) {
@@ -878,11 +940,36 @@
   var REMOTE_RETRY_MS = 3600000;
   var REMOTE_WAIT_MS = 1500;
 
-  function fetchJson(url, options) {
-    return root.fetch(url, options).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
+  var FETCH_TIMEOUT_MS = 8000;
+
+  function withTimeout(promise, ms, message) {
+    return new Promise(function (resolve, reject) {
+      var timer = root.setTimeout(function () {
+        reject(new Error(message));
+      }, ms);
+      promise.then(resolve, reject).then(function () {
+        root.clearTimeout(timer);
+      });
     });
+  }
+
+  /** Rejects with an Error whose .network is true when the request itself
+   * failed (offline, blocked by CORS), as opposed to a bad response. */
+  function fetchJson(url, options) {
+    var request = root.fetch(url, options).then(
+      function (res) {
+        if (!res.ok) throw new Error("The server answered HTTP " + res.status);
+        return res.json().catch(function () {
+          throw new Error("The response is not valid JSON");
+        });
+      },
+      function () {
+        var error = new Error("The request failed");
+        error.network = true;
+        throw error;
+      },
+    );
+    return withTimeout(request, FETCH_TIMEOUT_MS, "The server took too long to answer");
   }
 
   /** Fetch and validate a config document from any CORS-readable URL. */
@@ -896,10 +983,22 @@
       });
   }
 
-  /** { source: "remote" | "local", url?, config, fetchedAt, checkedAt } or null. */
+  /** { source: "remote" | "local", url?, config, fetchedAt, checkedAt } or null.
+   * A stored copy that no longer validates (hand-edited storage, or rules that
+   * tightened since it was saved) is dropped: the built-in config takes over. */
   function getCustomConfig() {
     var c = read(KEYS.config, null);
-    return c && c.config && c.config.version === 2 && Array.isArray(c.config.groups) ? c : null;
+    if (c === null) return null;
+    var usable = false;
+    try {
+      usable = !!c && (c.source === "remote" || c.source === "local") && validateConfig(c.config).length === 0;
+      if (usable && !Array.isArray(c.config.ignoreList)) c.config.ignoreList = [];
+      if (usable && c.source === "remote" && !/^https?:\/\//i.test(c.url)) usable = false;
+    } catch (e) {
+      usable = false;
+    }
+    if (!usable) remove(KEYS.config);
+    return usable ? c : null;
   }
 
   function saveCustomConfig(source, config, url) {
@@ -945,60 +1044,143 @@
       });
     }
     // index.html starts this request inline, before this script is downloaded.
-    var pending = root.__ftConfig || fetchJson("config.json");
+    var pending = root.__ftConfig
+      ? withTimeout(root.__ftConfig, FETCH_TIMEOUT_MS, "config.json took too long to load")
+      : fetchJson("config.json");
     return pending.then(normalizeConfig);
   }
 
   // ---------------------------------------------------------------- boot
 
   var DEBUG = false;
+  var RESTORE_KEY = "fast-travel-restore-query";
+  // How long a redirect may stay uncommitted before the page takes itself back.
+  var REDIRECT_RECOVERY_MS = 15000;
+  // The longest a redirect waits for the rest of the page to load.
+  var DOM_WAIT_MS = 150;
+  // Set once the document is parsed and its deferred scripts have run.
+  var domReady = false;
 
+  /** Send the browser to `url`. Returns false, without navigating, for a URL
+   * that is not allowed or that the browser cannot open. */
   function navigate(url, replace) {
+    if (!isNavigable(url)) return false;
     var go = function () {
-      if (replace) root.location.replace(url);
-      else root.location.href = url;
+      try {
+        if (replace) root.location.replace(url);
+        else root.location.href = url;
+      } catch (e) {
+        console.error("[fast-travel] could not open", url, e);
+      }
     };
-    if (!DEBUG) return go();
-    console.log("[fast-travel] redirecting in 3s to", url);
-    root.setTimeout(go, 3000);
+    if (DEBUG) {
+      console.log("[fast-travel] redirecting in 3s to", url);
+      root.setTimeout(go, 3000);
+    } else go();
+    return true;
+  }
+
+  function queryFromUrl() {
+    if (root.document.documentElement.dataset.page !== "search") return null;
+    var q = new URLSearchParams(root.location.search).get("q");
+    return q === null ? null : q.trim();
+  }
+
+  /**
+   * Redirect a "?q=" search, keeping the page recoverable. Most redirects
+   * replace this page within moments, but some never do: the link opens a
+   * native app, or turns out to be a download. Starting a navigation also stops
+   * this document from loading any further, so a page that redirected mid-load
+   * would be left blank for good.
+   *
+   * So the redirect waits for the document to finish — but only briefly. The
+   * rest of the page downloads alongside this script (and comes from the
+   * service worker's cache after the first visit), so it is normally there
+   * within milliseconds; js/app.js then shows the page if it is still here
+   * two seconds later. If the page is slow to arrive, speed wins: redirect
+   * anyway, and should this page still be hidden when the user returns to the
+   * tab, or after REDIRECT_RECOVERY_MS, reload it without "?q=" and put the
+   * query back in the search bar.
+   */
+  function redirectSearch(url, query) {
+    var doc = root.document;
+    var html = doc.documentElement;
+    if (DEBUG) return void navigate(url, true);
+    var gone = false;
+    var go = function () {
+      if (!gone) navigate(url, true);
+      gone = true;
+    };
+    if (domReady) go();
+    else {
+      doc.addEventListener("DOMContentLoaded", go);
+      root.setTimeout(go, DOM_WAIT_MS);
+    }
+    var recover = function () {
+      if (!("pending" in html.dataset)) return; // the page has shown itself
+      try {
+        root.sessionStorage.setItem(RESTORE_KEY, query);
+      } catch (e) {
+        /* the query is lost; the page still comes back */
+      }
+      root.location.replace(root.location.pathname);
+    };
+    root.setTimeout(recover, REDIRECT_RECOVERY_MS);
+    var wasHidden = false;
+    doc.addEventListener("visibilitychange", function () {
+      if (doc.visibilityState === "hidden") wasHidden = true;
+      else if (wasHidden) root.setTimeout(recover, 1000);
+    });
+  }
+
+  /** The query a recovered page (see redirectSearch) should show, once. */
+  function takeRestoredQuery() {
+    try {
+      var query = root.sessionStorage.getItem(RESTORE_KEY);
+      root.sessionStorage.removeItem(RESTORE_KEY);
+      return query;
+    } catch (e) {
+      return null;
+    }
   }
 
   /** Handle "?q=" (how the address bar reaches us): redirect straight away, or
-   * report why not so the page can show the typo prompt / the query. */
+   * report why not so the page can show the typo prompt / the query. Never
+   * throws: whatever goes wrong, the page must end up visible and usable. */
   function resolveInitialQuery(config) {
-    api.config = config;
     var html = root.document.documentElement;
     var state = { config: config, query: null, typo: null, redirecting: false, handoff: null, error: null };
-    var q = html.dataset.page === "search" ? new URLSearchParams(root.location.search).get("q") : null;
-    if (DEBUG) {
-      var problems = validateConfig(config);
-      console.log("[fast-travel] device:", api.device, "· config:", config);
-      console.log("[fast-travel] config check:", problems.length ? problems : "no issues");
-    }
-    if (q !== null) {
-      // Arriving with ?q= proves Fast Travel is set up as a search engine.
-      if (!read(KEYS.searchEngineActive, false)) write(KEYS.searchEngineActive, true);
-      state.query = q.trim();
+    try {
+      api.config = config;
+      state.query = queryFromUrl();
+      if (DEBUG) {
+        var problems = validateConfig(config);
+        console.log("[fast-travel] device:", api.device, "· config:", config);
+        console.log("[fast-travel] config check:", problems.length ? problems : "no issues");
+      }
+      if (state.query !== null) {
+        // Arriving with ?q= proves Fast Travel is set up as a search engine.
+        if (!read(KEYS.searchEngineActive, false)) write(KEYS.searchEngineActive, true);
+      }
       if (state.query) {
-        var result = parseCommand({
-          rawQuery: state.query,
-          device: api.device,
-          config: config,
-          ignoreList: currentIgnoreList(),
-        });
+        var result = resolveQuery(config, api.device, state.query, currentIgnoreList());
         if (DEBUG) console.log("[fast-travel] query:", state.query, "→", result);
         if (result.type === "typo") state.typo = result;
-        else if (/^https?:/i.test(result.url)) {
+        else if (result.type === "redirect" && /^https?:/i.test(result.url)) {
           addHistory(state.query, result.commandId);
           state.redirecting = true;
-          navigate(result.url, true);
-        } else if (ALLOWED_URL_RE.test(result.url)) {
+          redirectSearch(result.url, state.query);
+        } else if (result.type === "redirect") {
           // mailto:, tel:, file: hand off to another app and leave this page
           // in place, so let it finish loading first (js/app.js opens it).
           addHistory(state.query, result.commandId);
           state.handoff = result.url;
         }
       }
+    } catch (error) {
+      console.error("[fast-travel] could not resolve the search:", error);
+      state.redirecting = false;
+      state.error = error;
     }
     if (!state.redirecting || DEBUG) delete html.dataset.pending;
     return state;
@@ -1011,6 +1193,9 @@
     api.debug = DEBUG;
     api.device = detectDevice();
     applyAppearance(getAppearance());
+    root.document.addEventListener("DOMContentLoaded", function () {
+      domReady = true;
+    });
     // Keep the page blank while a search is being resolved (css/search.css).
     if (html.dataset.page === "search" && /[?&]q=[^&]/.test(search)) html.dataset.pending = "";
 
@@ -1026,7 +1211,13 @@
     api.boot = loadConfig().then(resolveInitialQuery, function (error) {
       delete html.dataset.pending;
       console.error("[fast-travel] could not load the config:", error);
-      return { config: null, query: null, typo: null, redirecting: false, handoff: null, error: error };
+      var query = null;
+      try {
+        query = queryFromUrl();
+      } catch (e) {
+        /* leave the search bar empty */
+      }
+      return { config: null, query: query, typo: null, redirecting: false, handoff: null, error: error };
     });
   }
 
@@ -1047,6 +1238,8 @@
     effectiveIgnoreList: effectiveIgnoreList,
     isFastTravelRedirectUrl: isFastTravelRedirectUrl,
     ALLOWED_URL_RE: ALLOWED_URL_RE,
+    isNavigable: isNavigable,
+    resolveQuery: resolveQuery,
     // config
     migrateV1Config: migrateV1Config,
     normalizeConfig: normalizeConfig,
@@ -1086,6 +1279,7 @@
     applyAppearance: applyAppearance,
     // page lifecycle (browser only)
     navigate: navigate,
+    takeRestoredQuery: takeRestoredQuery,
     start: start,
     device: "Unknown",
     debug: false,

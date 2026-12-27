@@ -38,7 +38,8 @@ Fast Travel turns your search bar into a command line for the web. Define short 
 2. **Deploy on GitHub Pages.**
    - Set your domain in `Settings > Pages > Custom domain`, or edit the `CNAME` file.
    - A subdomain (`fast-travel.yourdomain.com`) or a root domain works best. A subdirectory deployment (`yourdomain.com/fast-travel`) works too, but not every platform recognizes subdirectory URLs as search engines.
-   - Changing `CNAME` triggers a workflow that updates the address in `index.html` and `opensearch.xml`. If it fails, allow GitHub Actions write access in the repository settings.
+   - No custom domain? Delete the `CNAME` file (it names this project's domain); your site is then at `<you>.github.io/fast-travel`.
+   - Changing or deleting `CNAME` triggers a workflow that updates the site's address in `index.html` and `opensearch.xml`. If it fails, allow GitHub Actions write access in the repository settings.
 
 3. **Optional — make the commands yours.** Edit `config.json` (see [Configuration](#configuration)).
 
@@ -144,7 +145,8 @@ Commands live in `config.json`, in the Fast Travel v2 format described by [`conf
 - **Routes** are picked per device: an exact device match first, then `"*"`, then a route listing `"Unknown"`.
 - **Patterns** are tried before `searchUrl`. `{name}` matches up to the next `/`; `{name:3}` and `{name:2-4}` constrain the length.
 - **Prefix commands** use `{term}` in `defaultUrl` and `{term}` + `{query}` in `searchUrl`.
-- Allowed URL schemes: `http`, `https`, `mailto`, `tel`, `file`.
+- Allowed URL schemes: `http`, `https`, `mailto`, `tel`, `file`. Browsers do not let a web page open `file:` links, so those commands (`fl` in the default config) only work in the extension; here they explain that instead.
+- A config loaded from a URL or a file is checked before it is used, and rejected if anything in it is malformed. A pattern may have at most six placeholders, with text between them.
 
 There are four ways to change the active config, all under **Settings → Configuration**:
 
@@ -161,8 +163,8 @@ Adding `debug=true` to the URL (`/?q=gh&debug=true`) logs how the query was reso
 
 ## How it stays fast
 
-- `index.html` starts downloading `config.json` and runs the parser (`js/core.js`) at the top of `<head>`, ahead of any stylesheet; a `?q=` search is redirected as soon as the config arrives. The search UI (`js/app.js`) loads afterwards and never runs for a redirected search.
-- `sw.js` caches the whole site and answers from the cache first, refreshing in the background. The catch: after you deploy a change, the first load still shows the previous version and the next one the new one. Reloading the page, or **Settings → Configuration → Check for updates**, fetches fresh copies immediately.
+- `index.html` starts downloading `config.json` and runs the parser (`js/core.js`) at the top of `<head>`, ahead of any stylesheet, and the rest of the page downloads alongside them. A `?q=` search is resolved as soon as the config arrives and redirects without anything being drawn. (It gives the rest of the page up to 150 ms to finish arriving first, so that if the destination never replaces the page — it opened an app, or was a download — you are left with a working search page rather than a blank one.)
+- `sw.js` caches the whole site and answers from the cache first. The catch: after you deploy a change, visitors keep the cached copy for up to five minutes, and the first load after that still shows it while the new one is fetched in the background. Reloading the page fetches the whole site fresh at once, and **Settings → Configuration → Check for updates** does the same for `config.json`.
 - No build step, no framework, no dependencies: what is in the repository is what is served.
 
 ## Suggestions and privacy

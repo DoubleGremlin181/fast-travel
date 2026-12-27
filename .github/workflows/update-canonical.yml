@@ -1,6 +1,10 @@
-# Keeps the site's own address in step with the CNAME file: the canonical link
-# and JSON-LD in index.html, and the search/suggestion/icon URLs in
-# opensearch.xml.
+# Keeps the site's own address up to date: the canonical link and JSON-LD in
+# index.html, and the search/suggestion/icon URLs in opensearch.xml (which is
+# what "Add search engine" in Firefox reads).
+#
+# The address is the custom domain in CNAME or, without one, the repository's
+# default GitHub Pages address (<owner>.github.io/<repo>). Runs when CNAME
+# changes; run it by hand once after forking if you don't use a custom domain.
 name: Update Canonical URL from CNAME
 
 on:
@@ -19,22 +23,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Replace the old domain with the one in CNAME
+      - name: Replace the old address with the current one
         run: |
-          new_domain=$(tr -d '[:space:]' < CNAME)
-          old_domain=$(grep -oP -m 1 'rel="canonical" href="https://\K[^"/]+' index.html)
-          if [ -z "$new_domain" ] || [ -z "$old_domain" ]; then
-            echo "Could not determine the old or new domain; nothing changed."
-            exit 0
+          if [ -s CNAME ]; then
+            new_address=$(tr -d '[:space:]' < CNAME)
+          else
+            owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+            repo=${GITHUB_REPOSITORY#*/}
+            if [ "$repo" = "${owner}.github.io" ]; then new_address="$repo"; else new_address="${owner}.github.io/${repo}"; fi
           fi
-          echo "Replacing ${old_domain} with ${new_domain}"
-          old_pattern=$(printf '%s' "$old_domain" | sed 's/[.[\*^$]/\\&/g')
-          sed -i "s|${old_pattern}|${new_domain}|g" index.html opensearch.xml
+          old_address=$(grep -oP -m 1 'rel="canonical" href="https://\K[^"]+' index.html | sed 's|/$||')
+
+          # Both values end up inside a sed expression: accept nothing but a
+          # plain host name with an optional single path segment.
+          valid='^[A-Za-z0-9.-]+(/[A-Za-z0-9._-]+)?$'
+          if ! [[ "$new_address" =~ $valid ]]; then
+            echo "::error::Not a usable site address: '${new_address}'"
+            exit 1
+          fi
+          if ! [[ "$old_address" =~ $valid ]]; then
+            echo "::error::Could not read the current address from the canonical link in index.html"
+            exit 1
+          fi
+
+          echo "Replacing ${old_address} with ${new_address}"
+          old_pattern=${old_address//./\\.}
+          sed -i "s|${old_pattern}|${new_address}|g" index.html opensearch.xml
 
       - name: Commit and push changes
         run: |
           git config user.email "action@github.com"
           git config user.name "GitHub Action"
           git add index.html opensearch.xml
-          git commit -m "Update canonical URL based on new CNAME" || echo "No changes to commit"
+          git commit -m "Update the site address in index.html and opensearch.xml" || echo "No changes to commit"
           git push

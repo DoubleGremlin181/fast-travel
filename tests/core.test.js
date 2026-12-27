@@ -268,6 +268,108 @@ describe("device-local state", () => {
   });
 });
 
+describe("hostile and damaged input", () => {
+  beforeEach(() => memory.clear());
+
+  const resolve = (rawQuery, cfg = config) => FT.resolveQuery(cfg, "Linux", rawQuery, []);
+  const withCommand = (patch) => {
+    const cfg = structuredClone(config);
+    Object.assign(cfg.groups[0].commands[0], patch);
+    return cfg;
+  };
+
+  test("an address no browser can open becomes a search for the text", () => {
+    for (const q of ["localhost:99999", "example.com:70000", "1.2.3.4:65536", "http://foo:bar", "https://[", "http://%"]) {
+      // The parser, like the extension's, reads these as URLs…
+      assert.equal(FT.parseCommand({ rawQuery: q, device: "Linux", config }).matchType, "url", q);
+      // …but what the page acts on is always something it can navigate to.
+      const result = resolve(q);
+      assert.equal(result.url, "https://www.google.com/search?q=" + encodeURIComponent(q), q);
+      assert.equal(result.matchType, "default-search", q);
+    }
+    assert.equal(resolve("kavi.sh").url, "https://kavi.sh");
+    assert.equal(resolve("localhost:3000").url, "https://localhost:3000");
+  });
+
+  test("isNavigable allows only openable URLs with an allowed scheme", () => {
+    for (const url of ["https://example.com/a?b=c", "http://localhost:3000", "mailto:a@b.c", "tel:123", "file:///tmp"]) {
+      assert.equal(FT.isNavigable(url), true, url);
+    }
+    for (const url of ["javascript:alert(1)", "data:text/html,x", " https://example.com", "https://[", "https:javascript:x", "", null, 5]) {
+      assert.equal(FT.isNavigable(url), false, String(url));
+    }
+  });
+
+  test("a query the config cannot route anywhere usable resolves to nothing, not a throw", () => {
+    const cfg = withCommand({ routes: [{ devices: "*", defaultUrl: "https://[", searchUrl: "https://[{query}" }] });
+    assert.equal(resolve("anything at all", cfg).type, "none");
+  });
+
+  test("validateConfig rejects what would break searching", () => {
+    const cases = [
+      [{ ...config, ignoreList: [5] }, /ignoreList must be an array of words/],
+      [{ ...config, ignoreList: [null] }, /ignoreList/],
+      [{ ...config, groups: [null] }, /groups\[0\]/],
+      [{ ...config, defaultLuckyUrl: "https://[{query}" }, /defaultLuckyUrl/],
+      [withCommand({ normalize: "lower" }), /normalize must be a list/],
+      [withCommand({ iconUrl: 5 }), /iconUrl must be an http\(s\) URL/],
+      [withCommand({ iconUrl: "javascript:alert(1)" }), /iconUrl/],
+      [withCommand({ iconOverrides: [{ devices: ["iOS"], iconUrl: {} }] }), /icon override/],
+      [withCommand({ suggestionsApi: "javascript:{query}" }), /suggestionsApi/],
+      [withCommand({ routes: [{ devices: "*", defaultUrl: "https:javascript:x" }] }), /defaultUrl must be a valid/],
+      [withCommand({ routes: [{ devices: "*", defaultUrl: "https://a.example", searchUrl: "https://a.example:port/{query}" }] }), /searchUrl/],
+      [
+        withCommand({ routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match: "{a}{b}", url: "https://a.example/{a}/{b}" }] }] }),
+        /needs text between its placeholders/,
+      ],
+      [
+        withCommand({
+          routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match: "{a}-{b}-{c}-{d}-{e}-{f}-{g}", url: "https://a.example/{a}" }] }],
+        }),
+        /at most 6/,
+      ],
+    ];
+    for (const [cfg, expected] of cases) assert.match(FT.validateConfig(cfg).join("\n"), expected);
+  });
+
+  test("the parser tolerates values the validator would have rejected", () => {
+    const cfg = withCommand({ normalize: "lower" });
+    cfg.ignoreList = [5, null, "ok"];
+    assert.equal(FT.parseCommand({ rawQuery: "g Cats", device: "Linux", config: cfg }).url, "https://www.google.com/search?q=Cats");
+    assert.equal(FT.parseCommand({ rawQuery: "hello world", device: "Linux", config: cfg }).matchType, "default-search");
+  });
+
+  test("damaged stored history and ignore data are skipped, not thrown on", () => {
+    memory.set("fast-travel-history", JSON.stringify([null, 5, { query: 7 }, { query: "ok", commandId: null, timestamp: 1 }]));
+    assert.deepEqual(FT.getHistory(), [{ query: "ok", commandId: null, timestamp: 1 }]);
+    memory.set("fast-travel-history", "{not json");
+    assert.deepEqual(FT.getHistory(), []);
+
+    memory.set("fast-travel-auto-ignore", JSON.stringify({ gg: null, x: 3, ok: { count: 4, doNotIgnore: "yes" } }));
+    assert.deepEqual(FT.loadCandidates(), { ok: { count: 4, doNotIgnore: false } });
+    memory.set("fast-travel-local-ignore", JSON.stringify([1, null, "word"]));
+    assert.deepEqual(FT.currentIgnoreList(), ["word", "ok"]);
+    memory.set("fast-travel-suggestions-prefs", JSON.stringify("nonsense"));
+    assert.deepEqual(FT.getSuggestionsPrefs(), { engineSuggestions: true, blendFtHistory: true });
+  });
+
+  test("a stored config that does not validate is dropped", () => {
+    for (const stored of [
+      { config: { version: 2, groups: [null] } },
+      { source: "local", config: { version: 2, defaultCommand: "g", groups: [{ id: "a", name: "A", commands: [{}] }] } },
+      { source: "local", config: withCommand({ routes: [{ devices: "*", defaultUrl: "javascript:alert(1)" }] }) },
+      { source: "remote", url: "javascript:alert(1)", config },
+      { source: "somewhere", config },
+      "nonsense",
+      [],
+    ]) {
+      memory.set("fast-travel-config", JSON.stringify(stored));
+      assert.equal(FT.getCustomConfig(), null);
+      assert.equal(memory.has("fast-travel-config"), false);
+    }
+  });
+});
+
 test("isFastTravelRedirectUrl only matches links that re-run a search", () => {
   assert.equal(FT.isFastTravelRedirectUrl("https://fast-travel.kavi.sh/?q=gh"), true);
   assert.equal(FT.isFastTravelRedirectUrl("https://someone.github.io/fast-travel/?q=gh"), true);
