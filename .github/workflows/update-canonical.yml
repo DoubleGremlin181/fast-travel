@@ -25,12 +25,16 @@ jobs:
 
       - name: Replace the old address with the current one
         run: |
-          if [ -s CNAME ]; then
-            new_address=$(tr -d '[:space:]' < CNAME)
-          else
+          # The domain is the first non-blank line of CNAME, if there is one.
+          new_address=""
+          if [ -f CNAME ]; then
+            new_address=$(grep -m 1 '[^[:space:]]' CNAME | tr -d '[:space:]' || true)
+          fi
+          if [ -z "$new_address" ]; then
             owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
             repo=${GITHUB_REPOSITORY#*/}
-            if [ "$repo" = "${owner}.github.io" ]; then new_address="$repo"; else new_address="${owner}.github.io/${repo}"; fi
+            repo_lower=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
+            if [ "$repo_lower" = "${owner}.github.io" ]; then new_address="$repo_lower"; else new_address="${owner}.github.io/${repo}"; fi
           fi
           old_address=$(grep -oP -m 1 'rel="canonical" href="https://\K[^"]+' index.html | sed 's|/$||')
 

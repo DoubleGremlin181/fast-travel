@@ -318,18 +318,49 @@ describe("hostile and damaged input", () => {
       [withCommand({ suggestionsApi: "javascript:{query}" }), /suggestionsApi/],
       [withCommand({ routes: [{ devices: "*", defaultUrl: "https:javascript:x" }] }), /defaultUrl must be a valid/],
       [withCommand({ routes: [{ devices: "*", defaultUrl: "https://a.example", searchUrl: "https://a.example:port/{query}" }] }), /searchUrl/],
-      [
-        withCommand({ routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match: "{a}{b}", url: "https://a.example/{a}/{b}" }] }] }),
-        /needs text between its placeholders/,
-      ],
-      [
-        withCommand({
-          routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match: "{a}-{b}-{c}-{d}-{e}-{f}-{g}", url: "https://a.example/{a}" }] }],
-        }),
-        /at most 6/,
-      ],
+      [withCommand({ color: { toString: 0 } }), /color must be a hex color/],
+      [{ ...config, groups: [{ ...config.groups[0], color: "red" }, ...config.groups.slice(1)] }, /color must be a hex color/],
     ];
     for (const [cfg, expected] of cases) assert.match(FT.validateConfig(cfg).join("\n"), expected);
+  });
+
+  const withPattern = (match, url = "https://a.example/") =>
+    withCommand({ routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match, url }] }] });
+
+  test("patterns that would be slow to match are rejected, and only those", () => {
+    for (const match of [
+      "{a}{b}",
+      "{a:1-9}{b:1-9}",
+      "x{a}{b}/y",
+      "{a}-{b}-{c}-{d}-{e}-{f}",
+      "a{a}a{b}a{c}a{d}a{e}a{f}!",
+    ]) {
+      assert.match(FT.validateConfig(withPattern(match)).join("\n"), /too slow to match/, match);
+    }
+    for (const match of [
+      "u/{user}",
+      "{email} {subject} {body}",
+      "{y:4}{m:2}{d:2}",
+      "{a:3}{rest}",
+      "{a}/{b}/{c}/{d}/{e}/{f}/{g}/{h}",
+      "{a} {b} {c} {d} {e}",
+    ]) {
+      assert.deepEqual(FT.validateConfig(withPattern(match)), [], match);
+    }
+    // The worst pattern still allowed stays fast on a long, hostile query.
+    const cfg = withPattern("a{a}a{b}a{c}a{d}!");
+    const started = Date.now();
+    FT.parseCommand({ rawQuery: "g " + "a".repeat(200), device: "Linux", config: cfg });
+    assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`);
+  });
+
+  test("templates with a placeholder where only digits parse are accepted", () => {
+    for (const url of ["http://localhost:{port}/", "http://[fe80::{n}]/", "https://{host}.example.com/{path}?q={q}#{frag}"]) {
+      const cfg = withCommand({
+        routes: [{ devices: "*", defaultUrl: "https://a.example", patterns: [{ match: "{port} {n} {host} {path} {q}/{frag}", url }] }],
+      });
+      assert.deepEqual(FT.validateConfig(cfg), [], url);
+    }
   });
 
   test("the parser tolerates values the validator would have rejected", () => {

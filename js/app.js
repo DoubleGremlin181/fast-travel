@@ -306,11 +306,14 @@
 
   function ignoreTypo() {
     if (!currentTypo) return;
-    var trigger = firstToken(currentTypo.originalQuery);
+    var query = currentTypo.originalQuery;
+    var trigger = firstToken(query);
     FT.addLocalIgnore(trigger);
     FT.removeCandidate(trigger);
     hideTypo();
-    handleSearch();
+    // Ignored from now on — and for this search even if that could not be saved.
+    var result = parse(query, [trigger]);
+    if (result.type === "redirect" && go(result.url)) FT.addHistory(query, result.commandId);
   }
 
   // ---------------------------------------------------------------- leading icon

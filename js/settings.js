@@ -1019,6 +1019,11 @@
     config = state.config;
     window.addEventListener("hashchange", route);
     route();
+    // Everything here is saved in localStorage; say so when that is impossible.
+    if (!FT.write("fast-travel-storage-check", 1)) {
+      snackbar({ message: "This browser is blocking storage for this site, so changes here cannot be saved.", durationMs: 10000 });
+    }
+    FT.remove("fast-travel-storage-check");
     document.documentElement.dataset.ftReady = "1";
   });
 })();

@@ -62,7 +62,7 @@
   }
 
   function resolveGroupTint(color) {
-    var hex = /^#?([0-9a-f]{6})/i.exec(String(color || "").trim());
+    var hex = /^#?([0-9a-f]{6})/i.exec(typeof color === "string" ? color.trim() : "");
     if (!hex) return tint("neutral");
     // Brand yellows sit on the orange/amber hue boundary; they are amber.
     if (/^(fbbc04|f9ab00|eab308)$/i.test(hex[1])) return tint("amber");

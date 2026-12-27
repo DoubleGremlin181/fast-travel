@@ -112,7 +112,29 @@
   }
 
   var PLACEHOLDER_SRC = "\\{(\\w+)(?::(\\d+)(?:-(\\d+))?)?\\}";
-  var MAX_PLACEHOLDERS = 6;
+  var MAX_OPEN_PLACEHOLDERS = 4;
+
+  /** Would matching this pattern against a long query take unreasonably long?
+   * A placeholder is "open" when the regex engine has to guess where it ends:
+   * it has no fixed length ({name} or {name:2-9}, unlike {name:4}) and is not
+   * closed off by a "/" (which it can never contain) or the end of the
+   * pattern. Each open one multiplies the work, and two in a row with nothing
+   * between them are the worst case. */
+  function isSlowPattern(matchStr) {
+    var re = new RegExp(PLACEHOLDER_SRC, "g");
+    var open = 0;
+    var previousOpenEnd = -1;
+    var m;
+    while ((m = re.exec(matchStr)) !== null) {
+      var end = m.index + m[0].length;
+      var guesses = m[2] === undefined || m[3] !== undefined;
+      if (!guesses) continue;
+      if (m.index === previousOpenEnd) return true;
+      previousOpenEnd = end;
+      if (end < matchStr.length && matchStr.charAt(end) !== "/") open++;
+    }
+    return open > MAX_OPEN_PLACEHOLDERS;
+  }
 
   function escapeRegex(literal) {
     return literal.replace(/[[\\^$.|?*+(){}]/g, "\\$&");
@@ -570,7 +592,15 @@
     };
     // A URL template the browser can parse once its {placeholders} are filled.
     var parses = function (v) {
-      return !/^https?:/i.test(v) || isNavigable(v.replace(new RegExp(PLACEHOLDER_SRC, "g"), "x"));
+      if (!/^https?:/i.test(v)) return true;
+      // Filled with a word, or with a digit for a placeholder that stands in
+      // for a port ("http://localhost:{port}/") or part of an IP address.
+      return ["x", "1"].some(function (filler) {
+        return isNavigable(v.replace(new RegExp(PLACEHOLDER_SRC, "g"), filler));
+      });
+    };
+    var isColor = function (v) {
+      return typeof v === "string" && /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);
     };
     var templated = function (v) {
       return typeof v === "string" && /^https?:\/\/.*\{query\}/.test(v) && parses(v);
@@ -601,6 +631,7 @@
         errors.push("groups[" + gi + "] needs an id and a name");
         return;
       }
+      if (group.color !== undefined && !isColor(group.color)) errors.push('Group "' + group.id + '": color must be a hex color like #4285F4');
       if (group.commands !== undefined && !Array.isArray(group.commands)) {
         errors.push('Group "' + group.id + '": commands must be an array');
         return;
@@ -636,6 +667,7 @@
           });
         }
         if (cmd.iconUrl !== undefined && !isIcon(cmd.iconUrl)) errors.push(where + ": iconUrl must be an http(s) URL");
+        if (cmd.color !== undefined && !isColor(cmd.color)) errors.push(where + ": color must be a hex color like #4285F4");
         if (cmd.iconOverrides !== undefined && !Array.isArray(cmd.iconOverrides)) {
           errors.push(where + ": iconOverrides must be an array");
         } else {
@@ -669,11 +701,14 @@
           (route.patterns || []).forEach(function (p) {
             if (!p || !isStr(p.match) || !isStr(p.url)) return errors.push(at + ": each pattern needs match and url");
             if (!isUrl(p.url)) errors.push(at + ': pattern url "' + p.url + '" is not a valid URL with an allowed scheme');
-            // Each {placeholder} is an open-ended match, so many of them, or two
-            // with nothing between, make matching a long query explode.
-            if ((p.match.match(new RegExp(PLACEHOLDER_SRC, "g")) || []).length > MAX_PLACEHOLDERS || /\}\{/.test(p.match)) {
+            if (isSlowPattern(p.match)) {
               errors.push(
-                at + ': pattern "' + p.match + '" needs text between its placeholders, and at most ' + MAX_PLACEHOLDERS + " of them",
+                at +
+                  ': pattern "' +
+                  p.match +
+                  '" would be too slow to match: put text between its placeholders, and use at most ' +
+                  MAX_OPEN_PLACEHOLDERS +
+                  ' that are not followed by "/"',
               );
             }
             var inMatch = placeholdersOf(p.match);
@@ -1056,6 +1091,8 @@
   var RESTORE_KEY = "fast-travel-restore-query";
   // How long a redirect may stay uncommitted before the page takes itself back.
   var REDIRECT_RECOVERY_MS = 15000;
+  // Returning to the tab takes the page back no sooner than this after a redirect.
+  var RETURN_GRACE_MS = 5000;
   // The longest a redirect waits for the rest of the page to load.
   var DOM_WAIT_MS = 150;
   // Set once the document is parsed and its deferred scripts have run.
@@ -1099,8 +1136,9 @@
    * within milliseconds; js/app.js then shows the page if it is still here
    * two seconds later. If the page is slow to arrive, speed wins: redirect
    * anyway, and should this page still be hidden when the user returns to the
-   * tab, or after REDIRECT_RECOVERY_MS, reload it without "?q=" and put the
-   * query back in the search bar.
+   * tab (RETURN_GRACE_MS or more after the redirect), or after
+   * REDIRECT_RECOVERY_MS, reload it without "?q=" and put the query back in
+   * the search bar.
    */
   function redirectSearch(url, query) {
     var doc = root.document;
@@ -1126,10 +1164,14 @@
       root.location.replace(root.location.pathname);
     };
     root.setTimeout(recover, REDIRECT_RECOVERY_MS);
+    // Coming back to the tab: the link opened something else. Not within the
+    // first seconds though, when the destination may simply still be loading
+    // (and when js/app.js, if it ran, has yet to show the page itself).
+    var startedAt = Date.now();
     var wasHidden = false;
     doc.addEventListener("visibilitychange", function () {
       if (doc.visibilityState === "hidden") wasHidden = true;
-      else if (wasHidden) root.setTimeout(recover, 1000);
+      else if (wasHidden) root.setTimeout(recover, Math.max(1000, RETURN_GRACE_MS - (Date.now() - startedAt)));
     });
   }
 
@@ -1172,8 +1214,9 @@
           redirectSearch(result.url, state.query);
         } else if (result.type === "redirect") {
           // mailto:, tel:, file: hand off to another app and leave this page
-          // in place, so let it finish loading first (js/app.js opens it).
-          addHistory(state.query, result.commandId);
+          // in place, so let it finish loading first (js/app.js opens it, or
+          // for file: explains that a web page cannot).
+          if (!/^file:/i.test(result.url)) addHistory(state.query, result.commandId);
           state.handoff = result.url;
         }
       }

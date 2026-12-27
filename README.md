@@ -146,7 +146,7 @@ Commands live in `config.json`, in the Fast Travel v2 format described by [`conf
 - **Patterns** are tried before `searchUrl`. `{name}` matches up to the next `/`; `{name:3}` and `{name:2-4}` constrain the length.
 - **Prefix commands** use `{term}` in `defaultUrl` and `{term}` + `{query}` in `searchUrl`.
 - Allowed URL schemes: `http`, `https`, `mailto`, `tel`, `file`. Browsers do not let a web page open `file:` links, so those commands (`fl` in the default config) only work in the extension; here they explain that instead.
-- A config loaded from a URL or a file is checked before it is used, and rejected if anything in it is malformed. A pattern may have at most six placeholders, with text between them.
+- A config loaded from a URL or a file is checked before it is used, and rejected if anything in it is malformed. A pattern needs text between its placeholders, and may have at most four that are not followed by a `/` (more would make matching a long query slow).
 
 There are four ways to change the active config, all under **Settings → Configuration**:
 
