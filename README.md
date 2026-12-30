@@ -16,7 +16,7 @@ Fast Travel turns your search bar into a command line for the web. Define short 
 | `kavi.sh` | that site, directly |
 | `hn` | Hacker News |
 
-> Prefer something you install? [fast-travel-app](https://github.com/DoubleGremlin181/fast-travel-app) is the same idea as a browser extension (Firefox, Chrome) and a native Android app. This site shares its command format, default commands, parsing rules and look with them.
+> Prefer something you install? [fast-travel-app](https://github.com/DoubleGremlin181/fast-travel-app) is the same idea as a browser extension (Firefox, Chrome) and a native Android app. This site shares its command format, default commands, parsing rules and look with them; [the differences are below](#this-site-or-the-app).
 
 ## Features
 
@@ -30,6 +30,31 @@ Fast Travel turns your search bar into a command line for the web. Define short 
 - **Quick commands** — chips for the commands you use most, ranked by frequency and recency.
 - **Themes** — light / dark / system, nine styles and four search-bar shapes.
 - **Private by design** — settings and history stay in your browser's local storage.
+
+## This site or the app?
+
+Both resolve the same commands from the same config in the same way. What differs is where they run, and so what they can reach.
+
+| | This site (`fast-travel`) | Extension and Android app ([`fast-travel-app`](https://github.com/DoubleGremlin181/fast-travel-app)) |
+|---|---|---|
+| What it is | A static web page you set as your search engine | A browser extension and a native Android app |
+| Getting it | Fork, deploy to GitHub Pages, add it as a search engine | Firefox Add-ons, Google Play, or GitHub Releases (Chrome) |
+| Hosting | Yours (GitHub Pages or any static host) | None |
+| Works in | Any browser that accepts a custom search engine | Firefox, Chromium browsers, Android |
+| Commands and parsing | Identical: same config format, same default commands, same shared test cases | Identical |
+| Changing commands | `config.json` in your fork, a config URL, a file, or the JSON editor in settings | A config URL, a file, or a visual editor |
+| Suggestions while typing | On the page, from engines that let a web page read them (Google, YouTube, Wikipedia, Urban Dictionary); others show the default engine's | From every command's own engine, plus your browser history if you allow it |
+| Address bar | Runs the command when you press Enter; no command suggestions as you type | The same, plus an `ft` keyword with live command suggestions |
+| New tab page | No | Yes |
+| "I'm feeling lucky" | Opens the lucky URL; Google may show its redirect notice first | Goes straight to the result |
+| On Android | A web page | Home-screen widget; opens installed apps directly |
+| Themes | Light / dark / system, nine styles, four shapes | The same, with a full Material You palette |
+| Where your data lives | This browser's local storage | The extension's or app's own storage |
+
+- **Use this site** if you want no extension, any-browser support, or something you host and control yourself.
+- **Use the app** if you want a new tab page, suggestions in the address bar, or a native Android app.
+
+One hosted config file can drive all of them: point each at the same config URL.
 
 ## Setup
 
@@ -145,7 +170,7 @@ Commands live in `config.json`, in the Fast Travel v2 format described by [`conf
 - **Routes** are picked per device: an exact device match first, then `"*"`, then a route listing `"Unknown"`.
 - **Patterns** are tried before `searchUrl`. `{name}` matches up to the next `/`; `{name:3}` and `{name:2-4}` constrain the length.
 - **Prefix commands** use `{term}` in `defaultUrl` and `{term}` + `{query}` in `searchUrl`.
-- Allowed URL schemes: `http`, `https`, `mailto`, `tel`, `file`. Browsers do not let a web page open `file:` links, so those commands (`fl` in the default config) only work in the extension; here they explain that instead.
+- Allowed URL schemes: `http`, `https`, `mailto`, `tel`, `file`. Browsers do not let a web page open `file:` links, so those commands (`fl` in the default config) cannot work here; they explain that instead.
 - A config loaded from a URL or a file is checked before it is used, and rejected if anything in it is malformed. A pattern needs text between its placeholders, and may have at most four that are not followed by a `/` (more would make matching a long query slow).
 
 There are four ways to change the active config, all under **Settings → Configuration**:
