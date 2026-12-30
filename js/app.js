@@ -60,7 +60,7 @@
   /** Go to a resolved URL; says so instead when a web page cannot open it. */
   function go(url) {
     if (/^file:/i.test(url || "")) {
-      ui.showSnackbar("Browsers don't let a web page open local files. This command works in the Fast Travel extension.");
+      ui.showSnackbar("Browsers don't let a web page open local files, so this command can't run here.");
       return false;
     }
     if (FT.navigate(url)) return true;
